@@ -67,8 +67,8 @@ message, type, or format nobody specified fails a correct implementation.
 4. Write the code that makes them pass. Run the new tests, then the whole
    suite.
 
-Read `references/mocking.md` before replacing a clock, network call, file,
-or other dependency with a fake, stub, or mock.
+If a test needs a fake clock, network call, or file in place of the real
+one, read `references/mocking.md` before writing it.
 
 ## Step 3: Pin the behavior before a refactor
 

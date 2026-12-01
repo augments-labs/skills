@@ -2,9 +2,10 @@
 
 When a refactor must keep output byte-for-byte the same, run the original
 and the refactored code side by side on inputs chosen to expose each
-decision, and compare every result. This catches what a handful of
-characterization tests miss, but it does not replace them: keep the tests
-for the decisions you listed, and use this as a second net.
+decision, and compare every result. This is a second net, not a
+replacement for the characterization tests: the comparison script is
+deleted at the end, so every decision it catches must also have a test that
+fails when that decision changes.
 
 ## Keep a copy of the original
 
@@ -32,8 +33,10 @@ there.
 ## Build the inputs
 
 - One input per decision on your list, with values that give a different
-  output if that decision changed (a value exactly on a rounding half, tied
-  sort keys in an unusual first-seen order, two spellings of one key).
+  output if that decision changed: a value exactly on a rounding half;
+  amounts whose rounded parts do not add up to their rounded sum (0.005 and
+  0.005), so rounding per item and rounding the total disagree; tied sort
+  keys in an unusual first-seen order; two spellings of one key.
 - The edges: empty input, a single item, the largest realistic input.
 - A few hundred generated inputs with a fixed seed, mixing the awkward
   values above. Print the seed with any mismatch so it can be replayed.
@@ -53,8 +56,10 @@ compare `repr` or bytes, so a trailing space or line ending shows.
 ## Cycle
 
 1. Run the comparison on the unchanged code: every case matches.
-2. Plant one changed decision (a rounding mode, a tie order) in the working
-   copy, run, and see a mismatch. Restore.
+2. Plant each decision on your list changed (the rounding mode, rounding
+   per item instead of on the total, the tie order) in the working copy, one
+   at a time. Run the comparison and the test suite. Both must fail; if only
+   the comparison does, add the missing test. Restore after each.
 3. Refactor one step, run the comparison and the test suite, and repeat.
 4. Delete the comparison script before you finish unless the user asks to
    keep it; the characterization tests stay.
