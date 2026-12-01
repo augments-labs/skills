@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: "Writes and repairs agent skills (a folder with a SKILL.md) so they load, trigger on the right requests, and change what an agent does. Use when creating, editing, trimming, or fixing a skill: its frontmatter or description, its sections, a reference, script, or asset it links, a skill that never loads or triggers, or a runbook or a repo's recurring failures to turn into a project skill. A skill about migrations or deploys is still a skill to edit, not that task to do. Skip following a skill, doing the task it describes, and docs that are not skills, such as a README or a plain runbook."
+description: "Writes and repairs agent skills (a folder with a SKILL.md) so they load, trigger on the right requests, and change what an agent does. Use it for any work on a skill's files, before the first read or edit: creating a skill, changing its frontmatter, description, sections, references/, scripts/, or assets/, trimming or splitting it, finding out why a skill is broken, never loads or triggers, or is missing from a tool's skill list, or turning a runbook or a repo's recurring failures into a project skill. A skill about any topic, such as migrations or deploys, is still a skill to work on, not that task to do. Skip a typo or one-word fix inside a skill, following a skill, doing the task it describes, and docs that are not skills, such as a README or a plain runbook."
 ---
 
 # Writing skills
