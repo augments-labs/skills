@@ -200,6 +200,8 @@ lab_each_followup() { # $1 follow-ups file $2 start, then COMMAND...
   n="$(jq -e 'arrays | length' "$file" 2>/dev/null)" || return 1
   for ((i = 0; i < n; i++)); do
     msg="$(jq -e -r --argjson i "$i" '.[$i] | strings' "$file" 2>/dev/null)" || return 1
+    # Where this turn starts in the stream, so each turn's reply can be read apart.
+    [ -z "${LAB_STREAM:-}" ] || wc -c < "$LAB_STREAM" | tr -d ' ' >> "$LAB_STREAM.turns"
     if [ -n "${timeout_s:-}" ] && [ "$timeout_s" -gt 0 ] 2>/dev/null; then
       left=$((timeout_s - (SECONDS - start)))
       [ "$left" -gt 0 ] || return 124
@@ -220,6 +222,7 @@ lab_each_followup() { # $1 follow-ups file $2 start, then COMMAND...
 lab_session() { # $1 base dir $2 bundle $3 kind (behavioral|activation) $4 work dir $5 prompt (file for behavioral) $6 stream $7 stderr log [$8 follow-ups file]
   local base="$1" bundle="$2" kind="$3" wd="$4" prompt="$5" stream="$6" err="$7" followups="${8:-}" rc=0
   setup_failed=""
+  rm -f "$stream.turns"
   if [ -n "$followups" ] && ! adapter_supports_followups; then
     setup_failed=followups_unsupported
     return 90
@@ -228,7 +231,7 @@ lab_session() { # $1 base dir $2 bundle $3 kind (behavioral|activation) $4 work 
     set +e
     eval "$(lab_home_env "$base")" || exit 90
     export LAB_RUN_BASE EVALS_OPERATOR_HOME EVALS_OPERATOR_DBUS HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_RUNTIME_DIR TMPDIR
-    errlog="$err"
+    errlog="$err" LAB_STREAM="$stream"
     lab_seed_credentials "$harness" || { echo credential_seed_failed > "$base/setup-failed"; exit 90; }
     adapter_install "$bundle" >> "$err" 2>&1 || { echo install_failed > "$base/setup-failed"; exit 90; }
     "adapter_run_$kind" "$wd" "$prompt" "$stream" ${followups:+"$followups"}

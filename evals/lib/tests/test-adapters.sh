@@ -312,6 +312,15 @@ check "claude-code follow-ups: every call appends to one stream" \
 eq "claude-code follow-ups: tokens, tools, and turns are summed over the calls" "demo-skill|y|53|3|6|fixture-model-1" \
   "$(with_adapter claude-code _parse "$sbase/stream")"
 eq "claude-code follow-ups: the answer is the last call's" "all done" "$(lab_extract_stream_text "$sbase/stream" claude-code)"
+c1="$(wc -c < "$calldir/claude.stream.1")"; c2="$(wc -c < "$calldir/claude.stream.2")"
+printf '%s\n%s\n' "$c1" "$((c1 + c2))" > "$sbase/stream.turns"
+eq "claude-code follow-ups: one reply per turn, read at the turn offsets" '["done: the fix is in","registry updated","all done"]' \
+  "$(lab_extract_replies "$sbase/stream" claude-code)"
+rm -f "$sbase/stream.turns"
+eq "a stream with no turn offsets is one turn" '["all done"]' "$(lab_extract_replies "$sbase/stream" claude-code)"
+eq "a missing stream has no replies" '[]' "$(lab_extract_replies "$TL_TMP/no-such-stream" claude-code)"
+printf '5\n' > "$TL_TMP/plain.turns"
+eq "a turn with no answer text is an empty reply" '["TEXT ","hi"]' "$(lab_extract_replies "$TL_TMP/plain" fake)"
 echo 1 > "$calldir/claude.rc.1"
 sfu="$fu" scalls="$calldir" session claude-code cc-followups-first-fails "$bundle" behavioral
 eq "claude-code follow-ups: a failed first call ends the session" "1|1" "$src|$(calls claude)"
@@ -345,6 +354,7 @@ _lab_session() { # $1 base $2 follow-ups file
 reset_bin
 eq "lab_session passes the follow-ups to the adapter" "0|" "$(PATH="$bin:$PATH" with_adapter claude-code _lab_session "$TL_TMP/sessions/ls-cc" "$fu")"
 eq "lab_session: claude-code sent every follow-up" 3 "$(calls claude)"
+eq "lab_session: each follow-up's start offset is recorded" 2 "$(wc -l < "$TL_TMP/sessions/ls-cc/stream.turns" | tr -d ' ')"
 eq "lab_session: antigravity runs no session for follow-ups" "90|followups_unsupported" \
   "$(PATH="$bin:$PATH" with_adapter antigravity _lab_session "$TL_TMP/sessions/ls-agy" "$fu")"
 check "lab_session: antigravity was never called" test ! -e "$bin/agy.argv"

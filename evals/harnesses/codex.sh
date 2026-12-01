@@ -49,6 +49,10 @@ _cx_followup() { # $1 work dir $2 stream $3 message
 
 adapter_supports_followups() { true; }
 
+# A skill mentioned by name, which invokes it explicitly (works when
+# agents/openai.yaml turns implicit invocation off).
+adapter_invoke_skill() { printf '$%s' "$1"; }
+
 adapter_run_activation() { # $1 work dir $2 prompt $3 stream
   _cx_exec "$1" -s read-only "$2" > "$3" 2>> "${errlog:-/dev/null}"
 }

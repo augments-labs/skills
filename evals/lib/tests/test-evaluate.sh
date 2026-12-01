@@ -390,6 +390,55 @@ eq "a resumed follow-up session exits 0" 0 "$rc"
 eq "a resumed session sends its follow-ups" 3 "$(tl_launches)"
 jeq "a resumed follow-up session is scored" "$ws_fu/benchmark.json" '.run_summary.full.pass_rate' 1
 
+# --- invoked cases: the skill is called by name ------------------------------
+irepo="$(tl_make_repo invoke-repo)" || tl_done
+icases="$irepo/evals/engineering/demo-skill/evals.json"
+jq '.evals += [.evals[0] | .id = "invoked-rename" | .invoke = true
+      | .followups = ["Now update registry.txt to match the rename.", "Thanks, that is all."]
+      | .assertions = [{"type": "script", "source": "import json, os, sys; r = json.load(open(os.environ[\"EVAL_REPLIES\"])); sys.exit(0 if len(r) == 3 and \"follow-up done\" in r[2] and \"follow-up done\" not in r[0] else 1)"}]]' \
+  "$icases" > "$icases.tmp" && mv "$icases.tmp" "$icases"
+( cd "$irepo" && tl_git commit -qam "an invoked case" ) || not_ok "commit the invoked case"
+tl_use_fake "$irepo"
+"$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"
+contains "the plan marks an invoked case" "$TL_TMP/dry.err" "  case invoked-rename (trap, invoked, 2 follow-up(s))"
+lacks "a supporting adapter gets no invoke warning" "$TL_TMP/dry.err" "cannot invoke"
+FAKE_INVOKE=no "$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"
+contains "the plan warns when the adapter cannot invoke a skill" "$TL_TMP/dry.err" \
+  "adapter: fake cannot invoke a skill by name; 1 invoked case(s) run no session outside none and count as indeterminate (invoke_unsupported)"
+
+: > "$FAKE_LAUNCH_LOG"
+evaluate --runs 1 --eval invoked-rename --arms full,none
+eq "an invoked run exits 0" 0 "$rc"
+eq "the full arm calls the skill by name" "/demo-skill Rename the widget oldWidget to newWidget." \
+  "$(cat "$ws/runs/invoked-rename/full/run-1/prompt.txt")"
+eq "the none arm sends the request as written" "Rename the widget oldWidget to newWidget." \
+  "$(cat "$ws/runs/invoked-rename/none/run-1/prompt.txt")"
+jeq "the case snapshot keeps invoke" "$ws/cases/invoked-rename.json" '.invoke' true
+rd="$ws/runs/invoked-rename/full/run-1"
+jeq "replies.json holds one reply per turn" "$rd/replies.json" 'length' 3
+jeq "the last reply is the last follow-up's" "$rd/replies.json" '.[2] | contains("follow-up done")' true
+jeq "a script verifier reads the replies in both arms" "$bench" '[.run_summary.full.pass_rate, .run_summary.none.pass_rate]' '[1,1]'
+jeq "the none arm has one reply per turn too" "$ws/runs/invoked-rename/none/run-1/replies.json" 'length' 3
+
+: > "$FAKE_LAUNCH_LOG"
+FAKE_INVOKE=no evaluate --runs 1 --eval invoked-rename --arms full,none
+eq "an adapter that cannot invoke still exits 0" 0 "$rc"
+eq "the invoked arm is indeterminate" "indeterminate invoke_unsupported 90" "$(fu_reason invoked-rename/full/run-1)"
+eq "only the none arm ran a session" 3 "$(tl_launches)"
+jeq "the none arm still scores" "$bench" '.run_summary.none.pass_rate' 1
+
+: > "$FAKE_LAUNCH_LOG"
+evaluate --runs 1 --eval rename-widget --arms full
+eq "a case without invoke sends its prompt as written" "Rename the widget oldWidget to newWidget." \
+  "$(cat "$ws/runs/rename-widget/full/run-1/prompt.txt")"
+jeq "a single-prompt run has one reply" "$ws/runs/rename-widget/full/run-1/replies.json" 'length' 1
+jeq "a case without invoke has no invoke key" "$ws/cases/rename-widget.json" 'has("invoke")' false
+
+jq '.evals[0].invoke = "yes"' "$icases" > "$icases.tmp" && mv "$icases.tmp" "$icases"
+( cd "$irepo" && tl_git commit -qam "a bad invoke" ) || not_ok "commit the bad invoke"
+if "$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"; then not_ok "refuses a non-boolean invoke"; else ok "refuses a non-boolean invoke"; fi
+contains "the error names the field" "$TL_TMP/dry.err" "'invoke' must be true or false"
+
 # --- a skill the run writes is scored on its triggering ---------------------
 wrepo="$(tl_make_repo write-repo)" || tl_done
 tl_use_fake "$wrepo"

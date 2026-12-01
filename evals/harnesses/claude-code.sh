@@ -59,6 +59,9 @@ _cc_followup() { # $1 work dir $2 stream $3 message
 
 adapter_supports_followups() { true; }
 
+# A skill called by name, as a user types it (works for user-invoked skills).
+adapter_invoke_skill() { printf '/%s' "$1"; }
+
 adapter_run_activation() { # $1 work dir $2 prompt $3 stream
   _cc_exec "$1" -p "$2" --max-turns "${maxturns:-6}" --tools "Skill,Read,Glob,Grep" \
     --allowedTools Skill Read Glob Grep > "$3" 2>> "${errlog:-/dev/null}"
