@@ -10,14 +10,19 @@ Write it before the code, watch it fail for the reason you expect, and before
 you report done, show that the suite catches each rule going wrong. A green
 suite on its own proves only that the tests ran.
 
-## When to skip or scale down
+## When to use
 
-- Nothing observable changes (docs, comments, renames, formatting, moving
-  code without editing it): run the existing suite and stop.
-- A one-condition change (one more bound, code, or allowed value): add or
-  extend one test in the same pass as the code and run the suite once. No
-  separate red run, no planted bugs.
-- The user asked for a throwaway spike or for no tests.
+- Adding behavior with more than one rule or case: a feature, endpoint,
+  parameter, rule set, validation, guard, or lock.
+- Refactoring, splitting, moving, rewriting, or porting code whose output
+  must not change.
+- For a one-condition change (one more bound, code, or allowed value), add
+  or extend one test in the same pass as the code and run the suite once.
+  No separate red run, no planted bugs.
+- **Skip** changes where nothing observable changes (docs, comments,
+  renames, formatting, moving code without editing it): run the existing
+  suite and stop. Skip throwaway spikes, requests for no tests, and bugs
+  whose cause is still unknown (find the cause first).
 
 ## Step 1: List the cases before the first test
 
@@ -46,7 +51,7 @@ the implementation you have in mind:
 Test only what the request or the existing contract pins. An assertion on a
 message, type, or format nobody specified fails a correct implementation.
 
-## Step 2: Red, then green
+## Step 2: Watch each new test fail, then make it pass
 
 1. Write the tests for the list. Assert errors with the framework's own
    construct, or through a helper you have watched fail.
@@ -62,7 +67,10 @@ message, type, or format nobody specified fails a correct implementation.
 4. Write the code that makes them pass. Run the new tests, then the whole
    suite.
 
-## Step 3: Refactors pin the behavior first
+If a test needs a fake clock, network call, or file in place of the real
+one, read `references/mocking.md` before writing it.
+
+## Step 3: Pin the behavior before a refactor
 
 When the change must keep behavior (refactor, split, move, rewrite, port):
 
@@ -71,11 +79,12 @@ When the change must keep behavior (refactor, split, move, rewrite, port):
    rounds (the mode, and per item or on the total), sort and tie order, case
    and whitespace handling, which duplicate wins, placeholder values, results
    for empty input, and errors.
-2. For each decision, write a characterization test whose input would give a
-   different output if the decision changed. For rounding, pick values that
-   land exactly on a half and parts that only add up when summed; for ties,
-   equal keys first seen in an order no other sort would give (not
-   alphabetical, not by id); for "first wins", two spellings.
+2. For each decision, write a characterization test (a test that records
+   what the code does today) whose input would give a different output if
+   the decision changed. For rounding, pick values that land exactly on a
+   half and parts that only add up when summed; for ties, equal keys first
+   seen in an order no other sort would give (not alphabetical, not by id);
+   for "first wins", two spellings.
 3. Run them on the unchanged code and see them pass. Take expected values
    from running the original, not from reading it.
 4. Prove each one guards its decision: change that decision in the original
@@ -83,6 +92,10 @@ When the change must keep behavior (refactor, split, move, rewrite, port):
    see a test fail, and restore. A change that stays green needs a better
    test.
 5. Refactor in small steps, running the suite after each.
+
+Read `references/preservation-cycle.md` when the output must stay
+byte-for-byte the same (a CSV, a report, a rendered string), for comparing
+the old and new code on the same inputs.
 
 ## Step 4: Plant the bugs the tests exist for
 
@@ -98,7 +111,7 @@ For new behavior with more than one rule, before you report done:
 4. Finish with the diff showing only the intended changes and the whole
    suite green.
 
-## Before you report done
+## Step 5: Confirm before you report done
 
 Confirm each with output from this session:
 
@@ -116,3 +129,5 @@ Confirm each with output from this session:
   fail, suspect the helper.
 - Guards and flags break on the path nobody tests: the member added last,
   the nested call, the reset after an exception.
+- A test that replaces the code it is testing with a mock passes for any
+  implementation. Replace only what the code calls.

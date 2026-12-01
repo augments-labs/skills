@@ -163,8 +163,11 @@ printf '{"hooks": {"PreToolUse": []}}\n' > "$op/.gemini/antigravity-cli/settings
 cp "$op/.claude/settings.json" "$TL_TMP/settings.orig"
 bundle="$TL_TMP/bundle"
 mkdir -p "$bundle"
-( . "$TL_EVALS/lib/common.sh"; build_bundle "$TL_FIX/repo/skills/in-progress/demo-skill" demo-skill "$bundle" )
-eq "build_bundle copies SKILL.md and support dirs only" "skills/demo-skill/SKILL.md skills/demo-skill/references/guide.md" \
+demo_src="$TL_TMP/demo-skill-src"
+cp -R "$TL_FIX/repo/skills/in-progress/demo-skill" "$demo_src"
+mkdir -p "$demo_src/agents" && printf 'policy:\n  allow_implicit_invocation: false\n' > "$demo_src/agents/openai.yaml"
+( . "$TL_EVALS/lib/common.sh"; build_bundle "$demo_src" demo-skill "$bundle" )
+eq "build_bundle copies SKILL.md and support dirs only" "skills/demo-skill/SKILL.md skills/demo-skill/agents/openai.yaml skills/demo-skill/references/guide.md" \
   "$(cd "$bundle" && find . -type f | sed 's|^\./||' | sort | paste -sd' ')"
 
 # One isolated session: seed, install, launch. Leaves the home in place (under
@@ -213,7 +216,7 @@ session claude-code cc-full "$bundle" behavioral
 eq "claude-code: a session exits 0" 0 "$src"
 check "claude-code: the stream is written" cmp -s "$sbase/stream" "$STREAMS/claude-code.ndjson"
 eq "claude-code: the home holds credentials, hook-off settings, and the bundle only" \
-  ".claude/.credentials.json .claude/settings.json .eval-plugin/.claude-plugin/plugin.json .eval-plugin/skills/demo-skill/SKILL.md .eval-plugin/skills/demo-skill/references/guide.md" \
+  ".claude/.credentials.json .claude/settings.json .eval-plugin/.claude-plugin/plugin.json .eval-plugin/skills/demo-skill/SKILL.md .eval-plugin/skills/demo-skill/agents/openai.yaml .eval-plugin/skills/demo-skill/references/guide.md" \
   "$(paste -sd' ' "$sbase/home-files")"
 eq "claude-code: settings turn every hook off" '{"disableAllHooks": true}' "$(cat "$shome/.claude/settings.json")"
 eq "claude-code: the credential file is private" 600 "$(stat -c %a "$shome/.claude/.credentials.json" 2>/dev/null || stat -f %Lp "$shome/.claude/.credentials.json")"
@@ -241,7 +244,7 @@ eq "claude-code: --model is passed" some-model "$(argv_after claude --model)"
 session codex cx-full "$bundle" behavioral
 eq "codex: a session exits 0" 0 "$src"
 eq "codex: the home holds auth.json and the skills only" \
-  ".codex/auth.json .codex/skills/demo-skill/SKILL.md .codex/skills/demo-skill/references/guide.md" \
+  ".codex/auth.json .codex/skills/demo-skill/SKILL.md .codex/skills/demo-skill/agents/openai.yaml .codex/skills/demo-skill/references/guide.md" \
   "$(paste -sd' ' "$sbase/home-files")"
 check "codex: no config.toml is copied" test ! -e "$shome/.codex/config.toml"
 eq "codex: exec mode" exec "$(head -n 1 "$bin/codex.argv")"
@@ -309,6 +312,15 @@ check "claude-code follow-ups: every call appends to one stream" \
 eq "claude-code follow-ups: tokens, tools, and turns are summed over the calls" "demo-skill|y|53|3|6|fixture-model-1" \
   "$(with_adapter claude-code _parse "$sbase/stream")"
 eq "claude-code follow-ups: the answer is the last call's" "all done" "$(lab_extract_stream_text "$sbase/stream" claude-code)"
+c1="$(wc -c < "$calldir/claude.stream.1")"; c2="$(wc -c < "$calldir/claude.stream.2")"
+printf '%s\n%s\n' "$c1" "$((c1 + c2))" > "$sbase/stream.turns"
+eq "claude-code follow-ups: one reply per turn, read at the turn offsets" '["done: the fix is in","registry updated","all done"]' \
+  "$(lab_extract_replies "$sbase/stream" claude-code)"
+rm -f "$sbase/stream.turns"
+eq "a stream with no turn offsets is one turn" '["all done"]' "$(lab_extract_replies "$sbase/stream" claude-code)"
+eq "a missing stream has no replies" '[]' "$(lab_extract_replies "$TL_TMP/no-such-stream" claude-code)"
+printf '5\n' > "$TL_TMP/plain.turns"
+eq "a turn with no answer text is an empty reply" '["TEXT ","hi"]' "$(lab_extract_replies "$TL_TMP/plain" fake)"
 echo 1 > "$calldir/claude.rc.1"
 sfu="$fu" scalls="$calldir" session claude-code cc-followups-first-fails "$bundle" behavioral
 eq "claude-code follow-ups: a failed first call ends the session" "1|1" "$src|$(calls claude)"
@@ -342,6 +354,7 @@ _lab_session() { # $1 base $2 follow-ups file
 reset_bin
 eq "lab_session passes the follow-ups to the adapter" "0|" "$(PATH="$bin:$PATH" with_adapter claude-code _lab_session "$TL_TMP/sessions/ls-cc" "$fu")"
 eq "lab_session: claude-code sent every follow-up" 3 "$(calls claude)"
+eq "lab_session: each follow-up's start offset is recorded" 2 "$(wc -l < "$TL_TMP/sessions/ls-cc/stream.turns" | tr -d ' ')"
 eq "lab_session: antigravity runs no session for follow-ups" "90|followups_unsupported" \
   "$(PATH="$bin:$PATH" with_adapter antigravity _lab_session "$TL_TMP/sessions/ls-agy" "$fu")"
 check "lab_session: antigravity was never called" test ! -e "$bin/agy.argv"

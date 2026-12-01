@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "engineering-skills",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Engineering constraints, verification, production-safety skills, and deterministic hooks for coding agents.",
   "compat": {
     "source": "native",
@@ -12,6 +12,7 @@
       { "id": "changing-a-live-schema", "path": "skills/changing-a-live-schema/SKILL.md" },
       { "id": "debugging", "path": "skills/debugging/SKILL.md" },
       { "id": "finishing-a-branch", "path": "skills/finishing-a-branch/SKILL.md" },
+      { "id": "interview-me", "path": "skills/interview-me/SKILL.md" },
       { "id": "test-driven-development", "path": "skills/test-driven-development/SKILL.md" },
       { "id": "writing-skills", "path": "skills/writing-skills/SKILL.md" }
     ]

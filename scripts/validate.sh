@@ -227,6 +227,22 @@ for skill_file in skills/*/*/SKILL.md; do
     fail "$skill_file: inline hooks in SKILL.md frontmatter are forbidden; use hooks/<pack>/"
   fi
 
+  # A user-invoked skill stays user-invoked on every harness: Codex reads the
+  # same intent from policy.allow_implicit_invocation in agents/openai.yaml.
+  manual_fm=0 implicit_off=0
+  if awk -v e="$fm_end" 'NR>1 && NR<e && /^disable-model-invocation:[[:space:]]*true[[:space:]]*$/ {found=1} END {exit !found}' "$skill_file"; then
+    manual_fm=1
+  fi
+  policy_file="$skill_dir/agents/openai.yaml"
+  if [ -f "$policy_file" ] && awk '/^policy:[[:space:]]*$/ {p=1; next} /^[^[:space:]#]/ {p=0} p && /^[[:space:]]+allow_implicit_invocation:[[:space:]]*false[[:space:]]*$/ {f=1} END {exit !f}' "$policy_file"; then
+    implicit_off=1
+  fi
+  if [ "$manual_fm" -eq 1 ] && [ "$implicit_off" -eq 0 ]; then
+    fail "$skill_file: disable-model-invocation is true, so agents/openai.yaml must set policy.allow_implicit_invocation: false"
+  elif [ "$manual_fm" -eq 0 ] && [ "$implicit_off" -eq 1 ]; then
+    fail "$policy_file: allow_implicit_invocation is false, but SKILL.md does not set disable-model-invocation: true"
+  fi
+
   body_lines=$(awk -v e="$fm_end" 'NR>e' "$skill_file" | wc -l | tr -d ' ')
   body_bytes=$(awk -v e="$fm_end" 'NR>e' "$skill_file" | wc -c | tr -d ' ')
   [ "$body_lines" -le 200 ] || fail "$skill_file: body has $body_lines lines (max 200)"

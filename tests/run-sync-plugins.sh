@@ -229,6 +229,43 @@ mkdir -p "$work/skills/engineering/second-skill/references" && echo "# R" > "$wo
 run scripts/sync-plugins.sh
 expect_ok "references between promoted skills pass" scripts/validate.sh --strict
 
+echo "validate.sh user-invoked policy"
+
+manual_skill() { # dir, name
+  mkdir -p "$work/$1"
+  printf -- '---\nname: %s\ndescription: "Sample %s workflow. Manual only: runs when you type its name."\ndisable-model-invocation: true\n---\n\n# Sample\n' \
+    "$2" "$2" > "$work/$1/SKILL.md"
+}
+openai_policy() { # dir, value
+  mkdir -p "$work/$1/agents"
+  printf 'policy:\n  allow_implicit_invocation: %s\n' "$2" > "$work/$1/agents/openai.yaml"
+}
+
+fresh
+manual_skill skills/engineering/sample-flow sample-flow
+run scripts/sync-plugins.sh
+expect_fail "a user-invoked skill without agents/openai.yaml fails" "must set policy.allow_implicit_invocation: false" scripts/validate.sh
+
+fresh
+manual_skill skills/engineering/sample-flow sample-flow
+openai_policy skills/engineering/sample-flow true
+run scripts/sync-plugins.sh
+expect_fail "a user-invoked skill that allows implicit invocation fails" "must set policy.allow_implicit_invocation: false" scripts/validate.sh
+
+fresh
+skill skills/engineering/sample-skill sample-skill "Auto-triggered."
+openai_policy skills/engineering/sample-skill false
+run scripts/sync-plugins.sh
+expect_fail "an auto-triggered skill that blocks implicit invocation fails" "does not set disable-model-invocation: true" scripts/validate.sh
+
+fresh
+manual_skill skills/engineering/sample-flow sample-flow
+openai_policy skills/engineering/sample-flow false
+run scripts/sync-plugins.sh
+expect_ok "a user-invoked skill with a matching policy passes" scripts/validate.sh
+[ -f "$(plugin_dir)/skills/sample-flow/agents/openai.yaml" ] &&
+  ok "agents/openai.yaml ships with the skill" || bad "agents/openai.yaml missing from the bundle"
+
 echo
 echo "run-sync-plugins: $pass passed, $failed failed"
 [ "$failed" -eq 0 ]

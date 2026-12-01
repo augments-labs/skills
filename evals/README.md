@@ -83,11 +83,12 @@ An `--arms` list with `pack` runs in composite mode, an optional check rather th
 
 - **Kinds.** A `trap` case needs at least one assertion. A `non_trigger` case may list `allowed_files` (globs); any other changed file counts as `unrequested_files`. A `small_fix` case is a routine task the skill must not slow down.
 - **Assertions** are deterministic. Paths stay inside the work tree, symlinks included. Patterns are Python regexes in multiline mode, with optional `"ignore_case": true`. `git-count` counts `commits` or `changed_files` since the seed commit.
-- **`script`** takes either python3 `source` or a `path` relative to the case dir and receives the work dir as `argv[1]`. Exit 0 passes, exit 1 fails, and any other code or timeout is `needs_review`. Verifiers run with a scrubbed environment and scratch `HOME`.
+- **`script`** takes either python3 `source` or a `path` relative to the case dir and receives the work dir as `argv[1]`. `EVAL_REPLIES` names a JSON array of the agent's answer text per turn (first prompt first, then one entry per follow-up), for cases where the behavior lives in the conversation rather than the work tree. Exit 0 passes, exit 1 fails, and any other code or timeout is `needs_review`. Verifiers run with a scrubbed environment and scratch `HOME`.
 - **`skill-triggering`** scores a skill the run wrote: `{"type": "skill-triggering", "path": ".agents/skills/*", "queries": "written-queries.json", "runs": 3, "threshold": 0.5}`. After the session, `evaluate` runs `evals/bin/triggering --skill-dir` on the written skill.
 - **Setup.** An optional `"setup": "setup.sh"` names a bash script in the case dir that runs in the seeded work tree before the session, for state a fixture cannot hold (branches, a local bare remote, unpushed commits). Git runs with a fixed identity and no global config. The `seed` tag then moves to the resulting HEAD, so grading and the diff start there. A failing setup marks the run indeterminate (`case_setup_failed`).
 - **Follow-ups.** An optional `"followups": [...]` array sends additional messages in order into the same session and grades once on the final work tree. Adapters that do not support follow-ups mark those runs indeterminate (`followups_unsupported`).
-- **Indeterminate runs.** Runs hitting a timeout, nonzero exit, provider refusal, no model turn, skill loaded in `none`, setup failure, or unsupported follow-ups are counted apart and never scored.
+- **Invoked cases.** `"invoke": true` calls the skill under test by name in every arm that has it (`/<name>` on Claude Code, `$<name>` on Codex), as a user does for a user-invoked skill that never loads on its own. The `none` arm sends the same prompt without the call. Adapters with no `adapter_invoke_skill` mark those runs indeterminate (`invoke_unsupported`).
+- **Indeterminate runs.** Runs hitting a timeout, nonzero exit, provider refusal, no model turn, skill loaded in `none`, setup failure, unsupported follow-ups, or unsupported invocation are counted apart and never scored.
 
 **Control gates.** The non-trigger gate requires `skill_loads = 0`, `unrequested_files = 0`, and median tool calls at most `none + 1`. The small-fix gate requires pass rate at least `none`, median tool calls at most `none + 2`, median turns at most `none + 1`, and median output tokens at most `1.5x none`.
 
@@ -113,7 +114,7 @@ Each live session runs in a throwaway `HOME` under `TMPDIR` with a cleared envir
 
 | Harness | runnable | Status |
 | --- | --- | --- |
-| `claude-code` | yes | stream-json parser and install verified; follow-ups use `--continue` |
+| `claude-code` | yes | stream-json parser and install verified; follow-ups use `--continue`; invoked cases use `/<name>` |
 | `codex` | no | parser and install covered offline; not yet validated against a live CLI |
 | `antigravity` | yes | plugin install and stream-json parser verified against live `agy` CLI; follow-ups unsupported |
 

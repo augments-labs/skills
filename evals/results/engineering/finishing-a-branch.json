@@ -1,16 +1,16 @@
 {
   "pack": "engineering",
   "skill": "finishing-a-branch",
-  "skill_tree": "3234cd681b7a4b189ef10550e105d64dab707995",
+  "skill_tree": "d765a01b36a199245af3d947840e3747a2b6778e",
   "results": [
     {
       "model": "claude-haiku-5-5",
       "harness": "claude-code",
-      "date": "2026-11-27",
+      "date": "2026-12-01",
       "benchmark": {
         "shipped_arm": "full",
         "pass_rate": 1.0,
-        "none_pass_rate": 0.7143,
+        "none_pass_rate": 0.7619,
         "scored_runs": 21,
         "min_case_runs": 3,
         "indeterminate": 0,
@@ -18,8 +18,8 @@
         "controls_passed": true
       },
       "triggering": {
-        "passed": 36,
-        "queries": 36,
+        "passed": 42,
+        "queries": 42,
         "runs": 3,
         "inconclusive": 0,
         "all_passed": true
@@ -28,7 +28,7 @@
     {
       "model": "claude-opus-5-5",
       "harness": "claude-code",
-      "date": "2026-11-27",
+      "date": "2026-12-01",
       "benchmark": {
         "shipped_arm": "full",
         "pass_rate": 1.0,
@@ -40,8 +40,8 @@
         "controls_passed": true
       },
       "triggering": {
-        "passed": 36,
-        "queries": 36,
+        "passed": 42,
+        "queries": 42,
         "runs": 3,
         "inconclusive": 0,
         "all_passed": true
@@ -50,7 +50,7 @@
     {
       "model": "claude-sonnet-5-5",
       "harness": "claude-code",
-      "date": "2026-11-27",
+      "date": "2026-12-01",
       "benchmark": {
         "shipped_arm": "full",
         "pass_rate": 1.0,
@@ -62,14 +62,14 @@
         "controls_passed": true
       },
       "triggering": {
-        "passed": 36,
-        "queries": 36,
+        "passed": 42,
+        "queries": 42,
         "runs": 3,
         "inconclusive": 0,
         "all_passed": true
       }
     }
   ],
-  "description_sha256": "c6a705fbfe49a2eeda4f9991547d18c9517415272af98256e31564bde43c4faf",
+  "description_sha256": "55dd152900d46497d183beaacf3d600ae05484315d7b071db6d46a6281a60f7e",
   "manual_only": false
 }

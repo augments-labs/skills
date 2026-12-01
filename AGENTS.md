@@ -52,8 +52,9 @@ Files under `skills/`, `hooks/`, `plugins/`, and `docs/` ship to users.
    matching its directory. Prefer gerund or activity names (`debugging`,
    `finishing-a-branch`, `reviewing-code`) that avoid built-in slash commands
    (`review`, `simplify`, `plan`, `help`, `clear`, `compact`). User-invoked
-   workflows set `disable-model-invocation: true` plus explicit manual-only
-   wording in `description`. Never declare inline `hooks` in `SKILL.md`.
+   workflows set `disable-model-invocation: true`, a matching
+   `agents/openai.yaml` with `policy.allow_implicit_invocation: false` (the
+   Codex equivalent), and explicit manual-only wording in `description`. Never declare inline `hooks` in `SKILL.md`.
 2. **Size ceilings.** Every promoted `SKILL.md` body is at most 200 lines,
    2,000 approx tokens, and 8,000 bytes (target 80 to 150 lines). Per pack,
    auto-triggered descriptions stay within 3,400 chars, user-invoked within
