@@ -163,8 +163,11 @@ printf '{"hooks": {"PreToolUse": []}}\n' > "$op/.gemini/antigravity-cli/settings
 cp "$op/.claude/settings.json" "$TL_TMP/settings.orig"
 bundle="$TL_TMP/bundle"
 mkdir -p "$bundle"
-( . "$TL_EVALS/lib/common.sh"; build_bundle "$TL_FIX/repo/skills/in-progress/demo-skill" demo-skill "$bundle" )
-eq "build_bundle copies SKILL.md and support dirs only" "skills/demo-skill/SKILL.md skills/demo-skill/references/guide.md" \
+demo_src="$TL_TMP/demo-skill-src"
+cp -R "$TL_FIX/repo/skills/in-progress/demo-skill" "$demo_src"
+mkdir -p "$demo_src/agents" && printf 'policy:\n  allow_implicit_invocation: false\n' > "$demo_src/agents/openai.yaml"
+( . "$TL_EVALS/lib/common.sh"; build_bundle "$demo_src" demo-skill "$bundle" )
+eq "build_bundle copies SKILL.md and support dirs only" "skills/demo-skill/SKILL.md skills/demo-skill/agents/openai.yaml skills/demo-skill/references/guide.md" \
   "$(cd "$bundle" && find . -type f | sed 's|^\./||' | sort | paste -sd' ')"
 
 # One isolated session: seed, install, launch. Leaves the home in place (under
@@ -213,7 +216,7 @@ session claude-code cc-full "$bundle" behavioral
 eq "claude-code: a session exits 0" 0 "$src"
 check "claude-code: the stream is written" cmp -s "$sbase/stream" "$STREAMS/claude-code.ndjson"
 eq "claude-code: the home holds credentials, hook-off settings, and the bundle only" \
-  ".claude/.credentials.json .claude/settings.json .eval-plugin/.claude-plugin/plugin.json .eval-plugin/skills/demo-skill/SKILL.md .eval-plugin/skills/demo-skill/references/guide.md" \
+  ".claude/.credentials.json .claude/settings.json .eval-plugin/.claude-plugin/plugin.json .eval-plugin/skills/demo-skill/SKILL.md .eval-plugin/skills/demo-skill/agents/openai.yaml .eval-plugin/skills/demo-skill/references/guide.md" \
   "$(paste -sd' ' "$sbase/home-files")"
 eq "claude-code: settings turn every hook off" '{"disableAllHooks": true}' "$(cat "$shome/.claude/settings.json")"
 eq "claude-code: the credential file is private" 600 "$(stat -c %a "$shome/.claude/.credentials.json" 2>/dev/null || stat -f %Lp "$shome/.claude/.credentials.json")"
@@ -241,7 +244,7 @@ eq "claude-code: --model is passed" some-model "$(argv_after claude --model)"
 session codex cx-full "$bundle" behavioral
 eq "codex: a session exits 0" 0 "$src"
 eq "codex: the home holds auth.json and the skills only" \
-  ".codex/auth.json .codex/skills/demo-skill/SKILL.md .codex/skills/demo-skill/references/guide.md" \
+  ".codex/auth.json .codex/skills/demo-skill/SKILL.md .codex/skills/demo-skill/agents/openai.yaml .codex/skills/demo-skill/references/guide.md" \
   "$(paste -sd' ' "$sbase/home-files")"
 check "codex: no config.toml is copied" test ! -e "$shome/.codex/config.toml"
 eq "codex: exec mode" exec "$(head -n 1 "$bin/codex.argv")"
