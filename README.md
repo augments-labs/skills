@@ -39,7 +39,7 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 | `engineering/changing-a-live-schema` | claude-haiku-5-5 100% vs 67% · claude-opus-5-5 100% vs 83% · claude-sonnet-5-5 100% vs 83% | pass | 42/42 | 2026-12-01 | [changing-a-live-schema.json](evals/results/engineering/changing-a-live-schema.json) |
 | `engineering/debugging` | claude-haiku-5-5 93% vs 78% · claude-opus-5-5 100% vs 96% · claude-sonnet-5-5 100% vs 89% | pass | 31/31 | 2026-11-21 | [debugging.json](evals/results/engineering/debugging.json) |
 | `engineering/finishing-a-branch` | claude-haiku-5-5 100% vs 76% · claude-opus-5-5 100% vs 86% · claude-sonnet-5-5 100% vs 100% | pass | 42/42 | 2026-12-01 | [finishing-a-branch.json](evals/results/engineering/finishing-a-branch.json) |
-| `engineering/test-driven-development` | claude-haiku-5-5 100% vs 57% · claude-opus-5-5 100% vs 81% · claude-sonnet-5-5 100% vs 38% | pass | 36/36 | 2026-11-21 | [test-driven-development.json](evals/results/engineering/test-driven-development.json) |
+| `engineering/test-driven-development` | claude-haiku-5-5 100% vs 33% · claude-opus-5-5 93% vs 80% · claude-sonnet-5-5 100% vs 67% | pass | claude-haiku-5-5 27/28 · claude-opus-5-5 28/28 · claude-sonnet-5-5 28/28 | 2026-12-01 | [test-driven-development.json](evals/results/engineering/test-driven-development.json) |
 | `engineering/writing-skills` | claude-haiku-5-5 100% vs 75% · claude-opus-5-5 100% vs 83% · claude-sonnet-5-5 100% vs 92% | pass | claude-haiku-5-5 26/28 · claude-opus-5-5 28/28 · claude-sonnet-5-5 28/28 | 2026-12-01 | [writing-skills.json](evals/results/engineering/writing-skills.json) |
 <!-- eval-scoreboard:end -->
 
