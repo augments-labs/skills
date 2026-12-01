@@ -35,7 +35,7 @@ Drafts that did not beat the baseline are listed in [Skills we tested and left o
 - **Invoked by:** You only, by name. Your agent never loads it on its own.
 - **What it does:** Interviews you about a feature or change one question at a time, each with a recommended answer you can accept with a yes, until the decisions, edge cases, and non-negotiables are settled. It reads the repository first so it does not ask what the code already answers, treats praise as no answer, and writes a spec only when you ask for one.
 - **Skips:** Requests that already settle every decision; it says so and lists its assumptions instead of interviewing you.
-- **Measured results:** see the record: [`evals/results/engineering/interview-me.json`](../../evals/results/engineering/interview-me.json).
+- **Measured results:** small 95% vs 48%, medium 100% vs 90%, large 100% vs 76%; controls pass; never loaded on its own in 16 of 16 queries. Record: [`evals/results/engineering/interview-me.json`](../../evals/results/engineering/interview-me.json).
 
 ## `test-driven-development`
 

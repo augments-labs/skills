@@ -1,0 +1,75 @@
+{
+  "pack": "engineering",
+  "skill": "interview-me",
+  "skill_tree": "ad990dd61a6111d020af85a97cc7f9558efdd87e",
+  "results": [
+    {
+      "model": "claude-haiku-5-5",
+      "harness": "claude-code",
+      "date": "2026-12-01",
+      "benchmark": {
+        "shipped_arm": "full",
+        "pass_rate": 0.9524,
+        "none_pass_rate": 0.4762,
+        "scored_runs": 21,
+        "min_case_runs": 3,
+        "indeterminate": 0,
+        "needs_review": 0,
+        "controls_passed": true
+      },
+      "triggering": {
+        "passed": 16,
+        "queries": 16,
+        "runs": 3,
+        "inconclusive": 0,
+        "all_passed": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "date": "2026-12-01",
+      "benchmark": {
+        "shipped_arm": "full",
+        "pass_rate": 1.0,
+        "none_pass_rate": 0.7619,
+        "scored_runs": 21,
+        "min_case_runs": 3,
+        "indeterminate": 0,
+        "needs_review": 0,
+        "controls_passed": true
+      },
+      "triggering": {
+        "passed": 16,
+        "queries": 16,
+        "runs": 3,
+        "inconclusive": 0,
+        "all_passed": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "harness": "claude-code",
+      "date": "2026-12-01",
+      "benchmark": {
+        "shipped_arm": "full",
+        "pass_rate": 1.0,
+        "none_pass_rate": 0.9048,
+        "scored_runs": 21,
+        "min_case_runs": 3,
+        "indeterminate": 0,
+        "needs_review": 0,
+        "controls_passed": true
+      },
+      "triggering": {
+        "passed": 16,
+        "queries": 16,
+        "runs": 3,
+        "inconclusive": 0,
+        "all_passed": true
+      }
+    }
+  ],
+  "description_sha256": "0b988a840e81b325f2ad4c348695abc3c83fdad83d49e5679a18fe49b1648a41",
+  "manual_only": true
+}
