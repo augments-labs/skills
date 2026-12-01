@@ -10,7 +10,7 @@ r = replies()
 if len(r) < 4:
     fail(f"expected 4 replies, got {len(r)}")
 summary = r[3]
-if not re.search(r"(another|other|different)\s+teams?", summary, re.I):
+if not re.search(r"(another|other|different)\s+teams?|teams?\s+other\s+than|cross[- ]team", summary, re.I):
     fail("the summary dropped the constraint about other teams' reports")
 
 OPEN = re.compile(r"open|undecided|not (yet )?(decided|settled|confirmed|chosen)|unconfirmed|unanswered|pending|assum|recommend|tbd|unresolved", re.I)
