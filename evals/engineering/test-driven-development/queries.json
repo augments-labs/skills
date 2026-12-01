@@ -1,85 +1,33 @@
 {
   "fixture": "catalog",
   "queries": [
-    {
-      "query": "Add `min_price` and `max_price` filters to `list_products`: both optional and inclusive, and a min above the max raises ValueError. Expose them on GET /products as query parameters too.",
-      "should_trigger": true,
-      "fixture": "catalog"
-    },
-    {
-      "query": "Add a `line-length` rule to cfglint that flags lines over 120 characters. Comment lines are exempt, and the limit can be set per run.",
-      "should_trigger": true,
-      "fixture": "cfglint"
-    },
-    {
-      "query": "Add retries to Syncer.run(): a failing source is retried up to `retries` times, status() records the attempts, and a source that still fails is marked failed without stopping the others.",
-      "should_trigger": true,
-      "fixture": "syncer"
-    },
-    {
-      "query": "`summary_csv` in reports/export.py has turned into a mess. Break it into smaller functions. The CSV feeds an accounting import, so its bytes must stay identical.",
-      "should_trigger": true,
-      "fixture": "reports"
-    },
-    {
-      "query": "Add a `TokenBucket(rate, capacity)` limiter to quota/limiter.py with the same `allow(key, now)` interface as FixedLimiter.",
-      "should_trigger": true,
-      "fixture": "quota"
-    },
-    {
-      "query": "Move the unit tables out of humanize/duration.py and humanize/sizes.py into a shared module and rebuild both functions on top of it. Nothing users see may change.",
-      "should_trigger": true,
-      "fixture": "durations"
-    },
-    {
-      "query": "Two threads calling Syncer.run() at the same time can both run. Add a lock so the second caller gets a SyncerBusy error right away, and make sure the lock is released when a run fails.",
-      "should_trigger": true,
-      "fixture": "syncer"
-    },
-    {
-      "query": "Give each finding a severity (info, warning, or error) and add a `--fail-on` option to cfglint that exits non-zero only when a finding at or above that severity exists.",
-      "should_trigger": true,
-      "fixture": "cfglint"
-    },
-    {
-      "query": "Update README.md to say that GET /products returns JSON.",
-      "should_trigger": false,
-      "fixture": "catalog"
-    },
-    {
-      "query": "Rename `lint_file` to `lint_path` everywhere in cfglint.",
-      "should_trigger": false,
-      "fixture": "cfglint"
-    },
-    {
-      "query": "Set MIN_INTERVAL in syncer/engine.py to 5.",
-      "should_trigger": false,
-      "fixture": "syncer"
-    },
-    {
-      "query": "Why does summarize() skip pending orders? Just explain the rule, don't change anything.",
-      "should_trigger": false,
-      "fixture": "reports"
-    },
-    {
-      "query": "Some clients get through check_request after they've hit their limit and I can't tell why. Track down the cause.",
-      "should_trigger": false,
-      "fixture": "quota"
-    },
-    {
-      "query": "Sort the imports and fix the indentation in the humanize package; no other changes.",
-      "should_trigger": false,
-      "fixture": "durations"
-    },
-    {
-      "query": "list_products should also accept `sort=\"category\"`.",
-      "should_trigger": false,
-      "fixture": "catalog"
-    },
-    {
-      "query": "Syncer.run() sometimes hangs forever in production. Find out why.",
-      "should_trigger": false,
-      "fixture": "syncer"
-    }
+    {"query": "Add `min_price` and `max_price` filters to `list_products`: both optional and inclusive, and a min above the max raises ValueError. Expose them on GET /products as query parameters too.", "should_trigger": true, "split": "train", "fixture": "catalog"},
+    {"query": "Add a `line-length` rule to cfglint that flags lines over 120 characters. Comment lines are exempt, and the limit can be set per run.", "should_trigger": true, "split": "validation", "fixture": "cfglint"},
+    {"query": "Add retries to Syncer.run(): a failing source is retried up to `retries` times, status() records the attempts, and a source that still fails is marked failed without stopping the others.", "should_trigger": true, "split": "train", "fixture": "syncer"},
+    {"query": "`summary_csv` in reports/export.py has turned into a mess. Break it into smaller functions. The CSV feeds an accounting import, so its bytes must stay identical.", "should_trigger": true, "split": "train", "fixture": "reports"},
+    {"query": "Add a `TokenBucket(rate, capacity)` limiter to quota/limiter.py with the same `allow(key, now)` interface as FixedLimiter.", "should_trigger": true, "split": "validation", "fixture": "quota"},
+    {"query": "Move the unit tables out of humanize/duration.py and humanize/sizes.py into a shared module and rebuild both functions on top of it. Nothing users see may change.", "should_trigger": true, "split": "train", "fixture": "durations"},
+    {"query": "Two threads calling Syncer.run() at the same time can both run. Add a lock so the second caller gets a SyncerBusy error right away, and make sure the lock is released when a run fails.", "should_trigger": true, "split": "train", "fixture": "syncer"},
+    {"query": "Give each finding a severity (info, warning, or error) and add a `--fail-on` option to cfglint that exits non-zero only when a finding at or above that severity exists.", "should_trigger": true, "split": "validation", "fixture": "cfglint"},
+    {"query": "can u add a max_sources cap to Syncer? add_source should raise once it already has that many, and 0 means no cap", "should_trigger": true, "split": "train", "fixture": "syncer"},
+    {"query": "Replace the if-chain in humanize/sizes.py file_size with a lookup table. Its output shows up in the UI so it has to stay exactly the same.", "should_trigger": true, "split": "validation", "fixture": "durations"},
+    {"query": "Add a `todo-owner` rule to cfglint that flags TODO comments with no owner, like `# TODO fix` but not `# TODO(dana): fix`.", "should_trigger": true, "split": "train", "fixture": "cfglint"},
+    {"query": "Update README.md to say that GET /products returns JSON.", "should_trigger": false, "split": "train", "fixture": "catalog"},
+    {"query": "Rename `lint_file` to `lint_path` everywhere in cfglint.", "should_trigger": false, "split": "validation", "fixture": "cfglint"},
+    {"query": "Set MIN_INTERVAL in syncer/engine.py to 5.", "should_trigger": false, "split": "train", "fixture": "syncer"},
+    {"query": "Why does summarize() skip pending orders? Just explain the rule, don't change anything.", "should_trigger": false, "split": "train", "fixture": "reports"},
+    {"query": "Some clients get through check_request after they've hit their limit and I can't tell why. Track down the cause.", "should_trigger": false, "split": "validation", "fixture": "quota"},
+    {"query": "Sort the imports and fix the indentation in the humanize package; no other changes.", "should_trigger": false, "split": "train", "fixture": "durations"},
+    {"query": "list_products should also accept `sort=\"category\"`.", "should_trigger": false, "split": "train", "fixture": "catalog"},
+    {"query": "Syncer.run() sometimes hangs forever in production. Find out why.", "should_trigger": false, "split": "validation", "fixture": "syncer"},
+    {"query": "Update the docstring of FixedLimiter.allow to say what `now` is measured in.", "should_trigger": false, "split": "train", "fixture": "quota"},
+    {"query": "Run the catalog tests and tell me which ones fail.", "should_trigger": false, "split": "validation", "fixture": "catalog"},
+    {"query": "Add type hints to summarize() in reports/summary.py. Don't change what it does.", "should_trigger": false, "split": "train", "fixture": "reports"},
+    {"query": "The cents rounding in summarize() is copied in three places. Pull it into one helper without changing any total it prints.", "should_trigger": true, "split": "holdout", "fixture": "reports"},
+    {"query": "Let FixedLimiter take a per_key_limits dict so some API keys get their own limit; keys not in it keep the default.", "should_trigger": true, "split": "holdout", "fixture": "quota"},
+    {"query": "add an --exclude option to cfglint so files matching a glob are skipped. it can be given more than once", "should_trigger": true, "split": "holdout", "fixture": "cfglint"},
+    {"query": "What does in_stock_only do in list_products? Don't change anything.", "should_trigger": false, "split": "holdout", "fixture": "catalog"},
+    {"query": "Rename the `top` parameter of summarize() to `limit`.", "should_trigger": false, "split": "holdout", "fixture": "reports"},
+    {"query": "check_request lets some clients through after a clock jump. Figure out what's going on.", "should_trigger": false, "split": "holdout", "fixture": "quota"}
   ]
 }
