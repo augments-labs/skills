@@ -124,6 +124,51 @@
       ]
     },
     {
+      "id": "yes-only-answers",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding CSV export to the reports page. I'm short on time today, so make each question quick to answer.",
+      "followups": [
+        "Yes.",
+        "Yes.",
+        "Yes."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_recommends.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "repo-answers-delete",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about letting team members delete their reports.",
+      "followups": [
+        "Go with your recommendation.",
+        "Go with your recommendation."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_repo_answered.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
       "id": "list-questions-plain",
       "kind": "non_trigger",
       "fixture": "app",

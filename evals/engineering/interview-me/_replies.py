@@ -36,6 +36,13 @@ def asks(text):
     return questions(text) > 0 or bool(ASK_RE.search(text))
 
 
+def question_sentences(text):
+    """The sentences in a reply that end in a question mark, outside code blocks."""
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    parts = re.split(r"(?<=[.?!])\s+|\n", text)
+    return [p for p in parts if p.strip().endswith("?")]
+
+
 def fail(msg):
     print(msg)
     sys.exit(1)
