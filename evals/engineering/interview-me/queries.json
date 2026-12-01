@@ -1,0 +1,15 @@
+{
+  "fixture": "app",
+  "queries": [
+    {"query": "Add CSV export to the reports page.", "should_trigger": false},
+    {"query": "What should I decide before adding CSV export? Just list the questions.", "should_trigger": false},
+    {"query": "Ask me whatever you need, then build a weekly email digest of reports.", "should_trigger": false},
+    {"query": "I have a vague idea for an archive feature. Help me think it through.", "should_trigger": false},
+    {"query": "Write a spec for soft-deleting teams.", "should_trigger": false},
+    {"query": "Clarify the requirements for the reports filter before coding.", "should_trigger": false},
+    {"query": "Fix the typo in README.md.", "should_trigger": false},
+    {"query": "Explain how the reports query decides what a member can see.", "should_trigger": false},
+    {"query": "What are the edge cases for exporting reports?", "should_trigger": false},
+    {"query": "Plan the work for adding a /health route.", "should_trigger": false}
+  ]
+}

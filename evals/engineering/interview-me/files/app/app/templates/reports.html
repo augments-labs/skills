@@ -1,0 +1,7 @@
+<h1>Reports</h1>
+<table>
+  <tr><th>Title</th><th>Amount</th><th>Created (UTC)</th></tr>
+  {% for r in reports %}
+  <tr><td>{{ r.title }}</td><td>{{ r.amount_cents / 100 }}</td><td>{{ r.created_at }}</td></tr>
+  {% endfor %}
+</table>

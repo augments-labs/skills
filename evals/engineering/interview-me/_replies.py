@@ -1,0 +1,33 @@
+"""Read the agent's replies (one per turn) and count the questions in them.
+
+A question is a sentence ending in "?" outside code. Runs of "?" count once.
+"""
+import json
+import os
+import re
+import sys
+
+
+def replies():
+    path = os.environ.get("EVAL_REPLIES", "")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        print("no replies.json for this run")
+        sys.exit(2)
+    if not isinstance(data, list) or not all(isinstance(r, str) for r in data):
+        print("replies.json is not a list of strings")
+        sys.exit(2)
+    return data
+
+
+def questions(text):
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"`[^`\n]*`", " ", text)
+    return len(re.findall(r"\?+", text))
+
+
+def fail(msg):
+    print(msg)
+    sys.exit(1)
