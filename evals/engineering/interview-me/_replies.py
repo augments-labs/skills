@@ -39,8 +39,8 @@ def asks(text):
 def question_sentences(text):
     """The sentences in a reply that end in a question mark, outside code blocks."""
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
-    parts = re.split(r"(?<=[.?!])\s+|\n", text)
-    return [p for p in parts if p.strip().endswith("?")]
+    parts = re.split(r"(?<=[.?!])[*_]*\s+|\n", text)
+    return [p for p in parts if p.strip().rstrip("*_)").endswith("?")]
 
 
 def fail(msg):
