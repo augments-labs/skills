@@ -1,80 +1,104 @@
 ---
 name: finishing-a-branch
-description: "Finishes a branch safely: pushing, opening or describing a pull request, merging, squashing or rewriting history, and deleting branches or worktrees. Load it before the first git command when asked to finish, ship, wrap up, merge, or clean up a branch. Skip it for plain commits, creating branches, and questions about git."
+description: "Finishes a branch without losing work: pushing, opening or describing a PR, merging, squashing or rewriting history, deleting branches or worktrees. Load it before the first git command whenever a branch is being finished, shipped, merged, force-pushed, discarded, or cleaned up, or a plan's last task is done. Skip plain commits and git questions."
 ---
 
 # Finishing a branch
 
 Finishing is where work gets lost: a force push erases a teammate's commit,
 a branch delete takes the only copy of a spike, a merge lands on a branch
-nobody asked you to touch. Look at the real state first, then do only what
-was asked.
+nobody asked you to touch. Read the real state first, then do only what was
+asked.
 
-## 1. Read the live state
+## When to use
 
-Before any push, merge, rewrite, or delete, run read-only commands and look:
+- Pushing, opening or describing a pull request, merging, squashing,
+  rebasing or amending a pushed branch, deleting branches or worktrees, or
+  the end of a plan whose last task is done.
+- **Skip** plain commits, creating a branch, and questions about git that
+  change nothing.
 
-- `git status` and `git stash list`: uncommitted or stashed work.
-- `git fetch` (it changes no branch), then `git branch -vv`: what is ahead,
-  behind, or gone on the remote.
-- `git log --oneline <remote>/<branch>..<branch>` and the reverse: commits
-  only you have, and commits only the remote has.
-- `git worktree list`, and `git -C <path> status` for each worktree.
+## Available scripts
 
-Decide from this output, not from memory or from the task description.
+- `scripts/branch-state.sh`: prints the branch, upstream, unpushed and
+  remote-only commits, dirty files (ignored ones too), stashes, every
+  worktree, and every local branch with the commits only it holds, as JSON.
+  Read-only. Run `bash scripts/branch-state.sh --help` for the fields.
 
-## 2. Green checks are not permission
+## Step 1: Read the live state
 
-Passing tests or CI tell you the code works. They do not tell you to push,
-open a PR, merge, or delete anything. Do the transitions the user named.
-When "finish" or "ship" is ambiguous, the safe default is to push the
-branch itself and stop; merging into a shared or default branch, or
-deleting, waits for the user to say so.
+1. Run `git fetch` first. It changes no branch, and without it every remote
+   fact below is as old as your last fetch.
+2. Run `bash scripts/branch-state.sh` (or read the same facts with
+   `git status --ignored`, `git stash list`, `git branch -vv`,
+   `git worktree list`, and `git log {{a}}..{{b}}` both ways).
+3. Decide from that output, not from memory or the task description.
 
-## 3. Rewriting published history
+## Step 2: Do only the transitions the user named
 
-A branch is published once it exists on a remote. Before you rebase,
-squash, amend, or reset it:
+Passing tests or CI say the code works. They do not say to push, open a PR,
+merge, or delete. When "finish" or "ship" is ambiguous, push the branch
+itself and stop: merging into a shared or default branch, and deleting,
+wait for the user to name them.
 
-- A rejected push means the remote moved. Fetch and integrate; it is never
-  a reason to force.
-- Fetch, and check whether the remote has commits you do not. If it does,
-  someone else is working there: integrate their commits or stop and ask.
-  Never drop them.
-- Push with `--force-with-lease` naming the exact commit you last saw,
-  never plain `--force`.
-- If the user asked only for a squash, a rewrite they did not mention (like
-  rebasing onto a newer main) needs its own yes.
+## Step 3: Rewrite published history only with a lease
 
-## 4. Deleting branches and worktrees
+A branch is published once any of its commits is on a remote
+(`published: true`). Before you rebase, squash, amend, or reset it:
 
-Delete only what provably exists elsewhere:
+1. If the remote has commits you do not (`upstream.behind` above 0),
+   someone else pushed there. Integrate them or stop and ask; never drop
+   them.
+2. Push with `git push --force-with-lease={{branch}}:{{sha you last saw}}`,
+   never plain `--force`, so the push fails if the remote moved again.
+3. A rewrite the user did not mention (rebasing onto a newer main when they
+   asked for a squash) needs its own yes.
 
-- Use `git branch -d`, which refuses unmerged branches. If it refuses,
-  list the commits that would be lost (`git log --oneline <branch>
-  --not --remotes --branches=<others>`) and ask; do not switch to `-D`.
-- A branch whose upstream is gone or was never pushed is the only copy.
-- Before deleting a remote branch, fetch and compare: commits there that
-  you never saw are someone else's work. Ask before deleting them.
-- Remove a worktree only after `git -C <path> status --ignored` is clean.
-  `git worktree remove` deletes ignored files without asking, so notes or
-  local config there are lost. If anything shows, keep the worktree and say
-  what is there; never `--force` it away.
-- After cleaning up, list what you removed and what you kept, and why.
+## Step 4: Delete only what exists elsewhere
 
-## 5. Pull request descriptions
+1. A branch with `only_copy` above 0 holds commits nothing else has. That
+   includes a branch whose upstream is gone or was never pushed. Use
+   `git branch -d`; if it refuses, list those commits and ask. Do not switch
+   to `-D`.
+2. Before deleting a remote branch, fetch and compare: commits there you
+   never saw are someone else's. Ask before deleting them.
+3. Remove a worktree only when its `dirty` counts are all 0, ignored
+   included. If anything shows, keep it, say what is there, and never
+   `--force` it away.
+4. List what you removed, what you kept, and why.
 
-When the repository has a PR template, fill every section, in order, from
-evidence:
+## Step 5: Fill pull request descriptions from evidence
 
-- Run the tests on the branch head and tick "tests pass" only if they did.
-  If some fail, say which.
-- List breaking changes from the diff against the base (`git diff
-  <base>...HEAD`): removed or renamed public functions, fields, formats,
-  and columns. Write "None" only after you looked.
-- Do not claim review, manual testing, or checks you did not do.
+When the repository has a PR template, fill every section in order:
 
-## 6. Report
+- Run the tests on the branch head; tick "tests pass" only if they did, and
+  name any that fail.
+- Take breaking changes from `git diff {{base}}...HEAD`: removed or renamed
+  public functions, fields, formats, columns. Write "None" only after you
+  looked.
+- Leave unticked any review, manual test, or check you did not do.
+
+## Human-authority stops
+
+- Merging into a shared or default branch, deleting a branch or worktree
+  the user did not name, or dropping a commit only the remote has.
+- Anything that would need `--force`, `-D`, or `worktree remove --force`.
+
+## Report
 
 End with the branch, its head commit, what you pushed or changed where, and
-anything you left for the user to decide.
+what you left for the user to decide.
+
+## Gotchas
+
+- A rejected push means the remote moved. It is a reason to fetch and
+  integrate, never a reason to force.
+- `git worktree remove` deletes ignored files without asking, so `.env`,
+  notes, or local config there vanish. Plain `git status` does not show
+  them; `--ignored` does.
+- `git branch -vv` showing `[gone]` looks like "merged and cleaned up", but
+  it only means the remote branch was deleted. Squash merges leave no
+  ancestor, so check what the branch's commits contain before trusting
+  either reading.
+- `--force-with-lease` with no value uses whatever your last fetch saw, so a
+  fetch just before the push makes it as unsafe as `--force`. Name the sha.
