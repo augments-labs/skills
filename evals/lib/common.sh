@@ -65,7 +65,7 @@ build_bundle() { # $1 source skill dir $2 skill name $3 out dir
   [ -f "$src/SKILL.md" ] || { log "no SKILL.md in $src"; return 1; }
   mkdir -p "$out/skills/$name" || return 1
   cp "$src/SKILL.md" "$out/skills/$name/SKILL.md" || return 1
-  for sub in scripts references assets; do
+  for sub in scripts references assets agents; do
     [ -d "$src/$sub" ] && { cp -R "$src/$sub" "$out/skills/$name/$sub" || return 1; }
   done
   return 0
