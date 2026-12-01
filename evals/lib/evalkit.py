@@ -165,6 +165,8 @@ def load_cases(evals_path, only=None):
             for j, m in enumerate(followups):
                 if not isinstance(m, str) or not m.strip():
                     raise Invalid(f"{where}.followups[{j}]: a follow-up must be a non-empty string")
+        if "invoke" in c and not isinstance(c["invoke"], bool):
+            raise Invalid(f"{where}: 'invoke' must be true or false")
         if "fixture" in c:
             safe_rel(c["fixture"], where)
             if not os.path.isdir(os.path.join(case_dir, "files", c["fixture"])):
@@ -188,6 +190,8 @@ def load_cases(evals_path, only=None):
         case = {"id": cid, "kind": c["kind"], "prompt": c["prompt"]}
         if "followups" in c:
             case["followups"] = followups
+        if c.get("invoke"):
+            case["invoke"] = True
         case.update({"fixture": c.get("fixture"), "allowed_files": allowed,
                      "assertions": assertions})
         if "setup" in c:
@@ -289,7 +293,8 @@ def grade_assertion(a, workdir, run_dir, case_dir, index=0):
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": scratch_home(),
            "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TERM": "dumb", "NO_COLOR": "1",
            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-           "EVAL_WORKDIR": workdir, "EVAL_CHANGED_FILES": changed_path, "EVAL_SEED": "seed"}
+           "EVAL_WORKDIR": workdir, "EVAL_CHANGED_FILES": changed_path, "EVAL_SEED": "seed",
+           "EVAL_REPLIES": os.path.join(run_dir, "replies.json")}
     timeout = a.get("timeout", 120)
     if t == "command-succeeds":
         rc, out = run_proc(["bash", "-c", a["command"]], workdir, env, timeout)

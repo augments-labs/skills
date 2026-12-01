@@ -91,7 +91,7 @@ slot_resume_state() { # $1 run dir; prints keep, refusal, or missing
 
 repo="$(repo_root)"
 case_ids=()
-followup_cases=0
+followup_cases=0 invoke_cases=0
 if [ "$resume_set" -eq 1 ]; then
   [ -n "$resume" ] || die "--resume needs a workspace directory"
   [ "$plan_flag_set" -eq 0 ] || die "--resume takes settings from the workspace plan; do not combine with --pack/--skill/--harness/--arms/--base/--runs/--eval/--model/--out"
@@ -139,6 +139,7 @@ if [ "$resume_set" -eq 1 ]; then
     [ -f "$ws/cases/$id.json" ] || die "missing case snapshot $ws/cases/$id.json"
     case_ids+=("$id")
     jq -e 'has("followups")' "$ws/cases/$id.json" >/dev/null 2>&1 && followup_cases=$((followup_cases + 1))
+    jq -e '.invoke == true' "$ws/cases/$id.json" >/dev/null 2>&1 && invoke_cases=$((invoke_cases + 1))
   done < <(jq -r '.cases[].id' "$ws/plan.json")
 else
   [ -n "$pack" ] && [ -n "$skill" ] || { usage >&2; die "--pack and --skill are required"; }
@@ -204,6 +205,7 @@ else
     case_ids+=("$id")
   done < <(jq -r '.[].id' <<< "$cases_json")
   followup_cases="$(jq '[.[] | select(has("followups"))] | length' <<< "$cases_json")"
+  invoke_cases="$(jq '[.[] | select(.invoke == true)] | length' <<< "$cases_json")"
 fi
 
 # Interleave cases across parallel slots (run -> arm -> case) so heavy cases
@@ -249,11 +251,14 @@ if [ "$resume_set" -eq 1 ]; then
 else
   log "plan: $pack/$skill on $harness, mode=$mode, arms=${arms_csv}, runs=$runs, hooks OFF in every arm"
   [ "$runnable" = yes ] || log "  adapter: runnable=no ($runnable_reason)"
-  jq -r '.[] | "  case \(.id) (\(.kind)\(if has("followups") then ", \(.followups | length) follow-up(s)" else "" end))"' <<< "$cases_json" >&2
+  jq -r '.[] | "  case \(.id) (\(.kind)\(if .invoke then ", invoked" else "" end)\(if has("followups") then ", \(.followups | length) follow-up(s)" else "" end))"' <<< "$cases_json" >&2
   log "  $n_cases case(s) x ${#arms[@]} arm(s) x $runs run(s) = $sessions agent session(s), $jobs at a time"
 fi
 if [ "$followup_cases" -gt 0 ] && ! adapter_supports_followups; then
   log "  adapter: $harness cannot send follow-ups; $followup_cases case(s) with follow-ups run no session and count as indeterminate (followups_unsupported)"
+fi
+if [ "$invoke_cases" -gt 0 ] && ! declare -F adapter_invoke_skill >/dev/null; then
+  log "  adapter: $harness cannot invoke a skill by name; $invoke_cases invoked case(s) run no session outside none and count as indeterminate (invoke_unsupported)"
 fi
 if [ "$trig_sessions" -gt 0 ]; then
   log "  + up to $trig_sessions triggering session(s) scoring the skills the runs write"
@@ -374,13 +379,24 @@ score_written_skills() { # $1 case file $2 run dir $3 work tree
 
 run_one() { # $1 case file $2 arm $3 run number
   local cf="$1" arm="$2" k="$3" id kind fixture rd base wd stream err rc=0 start end ran=0
-  local chain reason="" outcome=completed bundle="" followups="" setup
+  local chain reason="" outcome=completed bundle="" followups="" setup invoke
   id="$(jq -r .id "$cf")"; kind="$(jq -r .kind "$cf")"; fixture="$(jq -r '.fixture // ""' "$cf")"
   setup="$(jq -r '.setup // ""' "$cf")"
   rd="$ws/runs/$id/$arm/run-$k"; base="$run_base/$id/$arm/run-$k"; wd="$base/work"
   stream="$rd/stream.ndjson"; err="$rd/stderr.log"
   rm -rf "$rd" && mkdir -p "$rd"; : > "$stream"; : > "$err"
-  jq -r .prompt "$cf" > "$rd/prompt.txt"
+  # An invoked case calls the skill explicitly (a user-invoked skill never
+  # loads on its own) in every arm that has it; the none arm sends the
+  # request as written.
+  invoke=""
+  if [ "$(jq -r '.invoke // false' "$cf")" = true ] && [ "$arm" != none ]; then
+    if declare -F adapter_invoke_skill >/dev/null; then
+      invoke="$(adapter_invoke_skill "$skill")"
+    else
+      reason=invoke_unsupported
+    fi
+  fi
+  { [ -z "$invoke" ] || printf '%s ' "$invoke"; jq -r .prompt "$cf"; } > "$rd/prompt.txt"
   # Follow-ups are sent in order into the same session after the first
   # prompt; the case is graded once, on the final work tree.
   if jq -e 'has("followups")' "$cf" >/dev/null 2>&1; then
@@ -390,7 +406,9 @@ run_one() { # $1 case file $2 arm $3 run number
   if [ "$arm" != none ]; then bundle="$ws/bundles/$arm"; fi
   log "run: $id [$kind] arm=$arm run=$k"
 
-  if ! seed_workdir "$wd" "${fixture:+$case_dir/files/$fixture}"; then
+  if [ -n "$reason" ]; then
+    rc=90
+  elif ! seed_workdir "$wd" "${fixture:+$case_dir/files/$fixture}"; then
     rc=1; reason=seed_failed
   elif [ -n "$setup" ] && ! setup_workdir "$wd" "$case_dir/$setup" >> "$err" 2>&1; then
     rc=1; reason=case_setup_failed
@@ -410,6 +428,7 @@ run_one() { # $1 case file $2 arm $3 run number
   [ -n "$reason" ] || reason="$(score_written_skills "$cf" "$rd" "$wd")"
   [ -n "$reason" ] && outcome=indeterminate
   lab_extract_stream_text "$stream" "$harness" > "$rd/response.txt" 2>/dev/null || true
+  lab_extract_replies "$stream" "$harness" > "$rd/replies.json" 2>/dev/null || printf '[]\n' > "$rd/replies.json"
 
   jq -n --arg outcome "$outcome" --arg reason "$reason" --argjson rc "$rc" --argjson ran "$ran" \
     --arg chain "$chain" --arg wd "$wd" --arg arm "$arm" \

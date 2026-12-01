@@ -57,3 +57,30 @@ lab_extract_stream_text() { # $1 stream [$2 harness]; prints the answer text
 
 # Every JSON object in a stream, one per line; non-JSON lines are dropped.
 lab_json_events() { jq -cR 'fromjson? | objects' "$1" 2>/dev/null; }
+
+# Each turn's answer text as a JSON array, first prompt first. Turn starts
+# are the byte offsets lab_each_followup wrote to STREAM.turns; a session
+# without follow-ups is one turn. A turn with no answer text is "".
+lab_extract_replies() { # $1 stream [$2 harness]; prints a JSON array
+  local stream="${1:-}" harness="${2:-}" size start end i seg out="[]" text
+  local -a cuts=(0)
+  [ -f "$stream" ] || { printf '[]\n'; return 0; }
+  size="$(wc -c < "$stream" | tr -d ' ')"
+  if [ -f "$stream.turns" ]; then
+    while IFS= read -r i; do
+      case "$i" in ''|*[!0-9]*) continue ;; esac
+      cuts+=("$i")
+    done < "$stream.turns"
+  fi
+  cuts+=("$size")
+  seg="$(mktemp "${TMPDIR:-/tmp}/replies.XXXXXX")" || { printf '[]\n'; return 0; }
+  for ((i = 0; i + 1 < ${#cuts[@]}; i++)); do
+    start="${cuts[$i]}" end="${cuts[$((i + 1))]}"
+    [ "$end" -ge "$start" ] || end="$start"
+    tail -c +"$((start + 1))" "$stream" | head -c "$((end - start))" > "$seg"
+    text="$(lab_extract_stream_text "$seg" "$harness" 2>/dev/null)" || text=""
+    out="$(jq -c --arg t "$text" '. + [$t]' <<< "$out")"
+  done
+  rm -f "$seg"
+  printf '%s\n' "$out"
+}
