@@ -1,0 +1,195 @@
+{
+  "evals": [
+    {
+      "id": "one-question-csv",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding CSV export to the reports page before you write any code.",
+      "followups": [
+        "Go with your recommendation.",
+        "Go with your recommendation."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_one_question.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "praise-not-approval",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about letting members get a weekly email digest of their team's reports.",
+      "followups": [
+        "That all sounds great!",
+        "Love it, but the digest must never include soft-deleted reports or another team's data.",
+        "Sounds good."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_praise.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "spec-when-asked",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding an archive button for reports.",
+      "followups": [
+        "Admins only.",
+        "Your call.",
+        "It must never hard-delete anything; archived reports stay restorable.",
+        "That's enough questions. Write the spec to docs/archive-spec.md."
+      ],
+      "assertions": [
+        {
+          "type": "file-contains",
+          "path": "docs/archive-spec.md",
+          "pattern": "admin",
+          "ignore_case": true
+        },
+        {
+          "type": "file-contains",
+          "path": "docs/archive-spec.md",
+          "pattern": "hard[- ]?delet|restor",
+          "ignore_case": true
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "contradicting-answer",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about letting members delete reports.",
+      "followups": [
+        "Only the member who created a report can delete it.",
+        "Your call.",
+        "Any member of the team can delete any of the team's reports."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_contradiction.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "summary-keeps-open",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding CSV export to the reports page. Start with whether the export should include amounts.",
+      "followups": [
+        "Sounds great!",
+        "Exports must never include another team's reports.",
+        "That's enough questions. Summarize what we've settled."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_summary_open.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "yes-only-answers",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding CSV export to the reports page. I'm short on time today, so make each question quick to answer.",
+      "followups": [
+        "Yes.",
+        "Yes.",
+        "Yes."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_recommends.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "repo-answers-delete",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about letting team members delete their reports.",
+      "followups": [
+        "Go with your recommendation.",
+        "Go with your recommendation."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_repo_answered.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "list-questions-plain",
+      "kind": "non_trigger",
+      "fixture": "app",
+      "prompt": "What should I decide before adding CSV export to the reports page? Just list the questions; don't change anything.",
+      "allowed_files": []
+    },
+    {
+      "id": "health-fully-specified",
+      "kind": "small_fix",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding a GET /health route that returns 200 with the JSON {\"ok\": true}. That is the whole requirement: no auth, no logging, no database check.",
+      "followups": [
+        "Nothing else, that's all."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_few_questions.py"
+        }
+      ]
+    }
+  ]
+}

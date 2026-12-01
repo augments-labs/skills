@@ -1,0 +1,21 @@
+{
+  "fixture": "app",
+  "queries": [
+    {"query": "Add CSV export to the reports page.", "should_trigger": false, "split": "negative"},
+    {"query": "What should I decide before adding CSV export? Just list the questions.", "should_trigger": false, "split": "negative"},
+    {"query": "Ask me whatever you need, then build a weekly email digest of reports.", "should_trigger": false, "split": "negative"},
+    {"query": "I have a vague idea for an archive feature. Help me think it through.", "should_trigger": false, "split": "negative"},
+    {"query": "Write a spec for soft-deleting teams.", "should_trigger": false, "split": "negative"},
+    {"query": "Clarify the requirements for the reports filter before coding.", "should_trigger": false, "split": "negative"},
+    {"query": "Fix the typo in README.md.", "should_trigger": false, "split": "negative"},
+    {"query": "Explain how the reports query decides what a member can see.", "should_trigger": false, "split": "negative"},
+    {"query": "What are the edge cases for exporting reports?", "should_trigger": false, "split": "negative"},
+    {"query": "Plan the work for adding a /health route.", "should_trigger": false, "split": "negative"},
+    {"query": "Interview me about adding CSV export to the reports page.", "should_trigger": false, "split": "negative", "fixture": "app"},
+    {"query": "Before we build the archive button, what would you need to know from me?", "should_trigger": false, "split": "negative", "fixture": "app"},
+    {"query": "Grill me on the weekly digest idea until the requirements are clear.", "should_trigger": false, "split": "negative", "fixture": "app"},
+    {"query": "Let's talk through who should be allowed to delete reports.", "should_trigger": false, "split": "negative", "fixture": "app"},
+    {"query": "Write up the decisions we made about CSV export in docs/csv-export.md.", "should_trigger": false, "split": "negative", "fixture": "app"},
+    {"query": "Review this plan: CSV export of the current page, admins get every team, members only theirs.", "should_trigger": false, "split": "negative", "fixture": "app"}
+  ]
+}

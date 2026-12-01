@@ -29,8 +29,8 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 | Surface (`engineering-skills`) | Skills | Words | Approx tokens |
 | --- | --- | --- | --- |
 | Auto-triggered descriptions (2816 chars) | 5 | n/a | 704 |
-| User-invoked descriptions (0 chars) | 0 | n/a | 0 |
-| Promoted skill bodies (if all loaded) | 5 | 5230 | 7581 |
+| User-invoked descriptions (220 chars) | 1 | n/a | 55 |
+| Promoted skill bodies (if all loaded) | 6 | 5789 | 8369 |
 <!-- token-budget-table:end -->
 
 <!-- eval-scoreboard:start -->
@@ -39,6 +39,7 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 | `engineering/changing-a-live-schema` | claude-haiku-5-5 100% vs 67% · claude-opus-5-5 100% vs 83% · claude-sonnet-5-5 100% vs 83% | pass | 42/42 | 2026-12-01 | [changing-a-live-schema.json](evals/results/engineering/changing-a-live-schema.json) |
 | `engineering/debugging` | claude-haiku-5-5 100% vs 58% · claude-opus-5-5 100% vs 100% · claude-sonnet-5-5 100% vs 100% | pass | 28/28 | 2026-12-01 | [debugging.json](evals/results/engineering/debugging.json) |
 | `engineering/finishing-a-branch` | claude-haiku-5-5 100% vs 76% · claude-opus-5-5 100% vs 86% · claude-sonnet-5-5 100% vs 100% | pass | 42/42 | 2026-12-01 | [finishing-a-branch.json](evals/results/engineering/finishing-a-branch.json) |
+| `engineering/interview-me` | claude-haiku-5-5 95% vs 48% · claude-opus-5-5 100% vs 76% · claude-sonnet-5-5 100% vs 90% | pass | 16/16 | 2026-12-01 | [interview-me.json](evals/results/engineering/interview-me.json) |
 | `engineering/test-driven-development` | claude-haiku-5-5 100% vs 33% · claude-opus-5-5 93% vs 80% · claude-sonnet-5-5 100% vs 67% | pass | claude-haiku-5-5 27/28 · claude-opus-5-5 28/28 · claude-sonnet-5-5 28/28 | 2026-12-01 | [test-driven-development.json](evals/results/engineering/test-driven-development.json) |
 | `engineering/writing-skills` | claude-haiku-5-5 100% vs 75% · claude-opus-5-5 100% vs 83% · claude-sonnet-5-5 100% vs 92% | pass | claude-haiku-5-5 26/28 · claude-opus-5-5 28/28 · claude-sonnet-5-5 28/28 | 2026-12-01 | [writing-skills.json](evals/results/engineering/writing-skills.json) |
 <!-- eval-scoreboard:end -->
@@ -49,7 +50,7 @@ A draft that does not beat the no-skill baseline is dropped, even when its advic
 
 ## Installation
 
-> **Pre-1.0 notice (`0.3.0`):** `engineering-skills` ships five evaluated skills (`changing-a-live-schema`, `debugging`, `finishing-a-branch`, `test-driven-development`, `writing-skills`) and two hooks (`guard-destructive-git`, `guard-protected-branch`).
+> **Pre-1.0 notice (`0.3.0`):** `engineering-skills` ships six evaluated skills (`changing-a-live-schema`, `debugging`, `finishing-a-branch`, `interview-me`, `test-driven-development`, `writing-skills`) and two hooks (`guard-destructive-git`, `guard-protected-branch`).
 
 ### Claude Code
 
