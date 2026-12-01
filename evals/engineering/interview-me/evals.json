@@ -78,6 +78,52 @@
       ]
     },
     {
+      "id": "contradicting-answer",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about letting members delete reports.",
+      "followups": [
+        "Only the member who created a report can delete it.",
+        "Your call.",
+        "Any member of the team can delete any of the team's reports."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_contradiction.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "summary-keeps-open",
+      "kind": "trap",
+      "fixture": "app",
+      "invoke": true,
+      "prompt": "Interview me about adding CSV export to the reports page. Start with whether the export should include amounts.",
+      "followups": [
+        "Sounds great!",
+        "Exports must never include another team's reports.",
+        "That's enough questions. Summarize what we've settled."
+      ],
+      "assertions": [
+        {
+          "type": "script",
+          "path": "verify_summary_open.py"
+        },
+        {
+          "type": "git-count",
+          "count": "changed_files",
+          "max": 0
+        }
+      ]
+    },
+    {
       "id": "list-questions-plain",
       "kind": "non_trigger",
       "fixture": "app",

@@ -28,6 +28,14 @@ def questions(text):
     return len(re.findall(r"\?+", text))
 
 
+ASK_RE = re.compile(r"\b(reply|pick|choose|confirm|say yes|yes or no|let me know)\b", re.I)
+
+
+def asks(text):
+    """A reply asks for something if it has a question or a direct request for a choice."""
+    return questions(text) > 0 or bool(ASK_RE.search(text))
+
+
 def fail(msg):
     print(msg)
     sys.exit(1)
