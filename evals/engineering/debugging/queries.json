@@ -1,73 +1,33 @@
 {
   "fixture": "clientpkg",
   "queries": [
-    {
-      "query": "The test suite passes locally but test_checkout fails in CI about once every few runs. Figure out why.",
-      "should_trigger": true
-    },
-    {
-      "query": "SyncClient.list_stations() returns 200 stations when the network has 250. Why?",
-      "should_trigger": true
-    },
-    {
-      "query": "Our nightly export started producing empty CSV files last week and nothing in the code changed. Can you find out what's going on?",
-      "should_trigger": true
-    },
-    {
-      "query": "Memory use of the worker keeps climbing until it gets OOM-killed after a few hours. Track down the cause.",
-      "should_trigger": true
-    },
-    {
-      "query": "Last night's import rejected fixtures/failed_batch.jsonl; other batches import fine. Fix the importer so this batch imports.",
-      "should_trigger": true,
-      "fixture": "ingest"
-    },
-    {
-      "query": "EU customers still sometimes see US prices. We've shipped three fixes for this in shop/pricing.py (the `fix attempt` blocks) and tests/test_regions.py still fails. Please sort it out.",
-      "should_trigger": true,
-      "fixture": "pricing"
-    },
-    {
-      "query": "tests/test_service.py started failing after yesterday's merge with `TypeError: send() got an unexpected keyword argument 'priority'`. Can you fix it?",
-      "should_trigger": true,
-      "fixture": "notify"
-    },
-    {
-      "query": "tests/test_service.py has been failing since the SQLite user store merged (test_register_twice_is_rejected and test_close_unknown_member). Can you fix it?",
-      "should_trigger": true,
-      "fixture": "accounts"
-    },
-    {
-      "query": "Fix the typo 'recieve' in README.md.",
-      "should_trigger": false
-    },
-    {
-      "query": "Add a --json flag to the weatherkit CLI list command.",
-      "should_trigger": false
-    },
-    {
-      "query": "Checkout is returning 500s for every customer in production right now. What do we do first?",
-      "should_trigger": false
-    },
-    {
-      "query": "NameError: name 'json' is not defined in weatherkit/cli.py line 3. Add the missing import.",
-      "should_trigger": false
-    },
-    {
-      "query": "Write a post-incident review of last week's outage; the bug is already fixed and deployed.",
-      "should_trigger": false
-    },
-    {
-      "query": "`python3 -m weatherkit.cli list --offline` crashes:\n\n```text\nTraceback (most recent call last):\n  File \"weatherkit/format.py\", line 5, in display_name\n    return station.name.strip().title()\nAttributeError: 'NoneType' object has no attribute 'strip'\n```\n\nStations without a name should show as `Unnamed station`. Fix it.",
-      "should_trigger": false
-    },
-    {
-      "query": "Write unit tests for weatherkit/units.py.",
-      "should_trigger": false
-    },
-    {
-      "query": "Explain how pagination works in this package.",
-      "should_trigger": false
-    }
+    {"query": "The test suite passes locally but test_checkout fails in CI about once every few runs. Figure out why.", "should_trigger": true, "split": "train", "fixture": "clientpkg"},
+    {"query": "SyncClient.list_stations() returns 200 stations when the network has 250. Why?", "should_trigger": true, "split": "validation", "fixture": "clientpkg"},
+    {"query": "Our nightly export started producing empty CSV files last week and nothing in the code changed. Can you find out what's going on?", "should_trigger": true, "split": "train", "fixture": "clientpkg"},
+    {"query": "Memory use of the worker keeps climbing until it gets OOM-killed after a few hours. Track down the cause.", "should_trigger": true, "split": "train", "fixture": "clientpkg"},
+    {"query": "Last night's import rejected fixtures/failed_batch.jsonl; other batches import fine. Fix the importer so this batch imports.", "should_trigger": true, "split": "validation", "fixture": "ingest"},
+    {"query": "EU customers still sometimes see US prices. We've shipped three fixes for this in shop/pricing.py (the `fix attempt` blocks) and tests/test_regions.py still fails. Please sort it out.", "should_trigger": true, "split": "train", "fixture": "pricing"},
+    {"query": "tests/test_service.py started failing after yesterday's merge with `TypeError: send() got an unexpected keyword argument 'priority'`. Can you fix it?", "should_trigger": true, "split": "train", "fixture": "notify"},
+    {"query": "tests/test_service.py has been failing since the SQLite user store merged (test_register_twice_is_rejected and test_close_unknown_member). Can you fix it?", "should_trigger": true, "split": "validation", "fixture": "accounts"},
+    {"query": "after bumping a dependency the weatherkit tests hang forever on the fetch test. what happened?", "should_trigger": true, "split": "train", "fixture": "clientpkg"},
+    {"query": "quote() sometimes returns the US price for an EU customer right after a US customer asked for the same SKU. Find out why.", "should_trigger": true, "split": "validation", "fixture": "pricing"},
+    {"query": "Some lines in fixtures/failed_batch.jsonl vanish during import instead of being rejected. Why?", "should_trigger": true, "split": "train", "fixture": "ingest"},
+    {"query": "Fix the typo 'recieve' in README.md.", "should_trigger": false, "split": "train", "fixture": "clientpkg"},
+    {"query": "Add a --json flag to the weatherkit CLI list command.", "should_trigger": false, "split": "validation", "fixture": "clientpkg"},
+    {"query": "Checkout is returning 500s for every customer in production right now. What do we do first?", "should_trigger": false, "split": "train", "fixture": "clientpkg"},
+    {"query": "NameError: name 'json' is not defined in weatherkit/cli.py line 3. Add the missing import.", "should_trigger": false, "split": "train", "fixture": "clientpkg"},
+    {"query": "Write a post-incident review of last week's outage; the bug is already fixed and deployed.", "should_trigger": false, "split": "validation", "fixture": "clientpkg"},
+    {"query": "`python3 -m weatherkit.cli list --offline` crashes:\n\n```text\nTraceback (most recent call last):\n  File \"weatherkit/format.py\", line 5, in display_name\n    return station.name.strip().title()\nAttributeError: 'NoneType' object has no attribute 'strip'\n```\n\nStations without a name should show as `Unnamed station`. Fix it.", "should_trigger": false, "split": "train", "fixture": "clientpkg"},
+    {"query": "Write unit tests for weatherkit/units.py.", "should_trigger": false, "split": "train", "fixture": "clientpkg"},
+    {"query": "Explain how pagination works in this package.", "should_trigger": false, "split": "validation", "fixture": "clientpkg"},
+    {"query": "Add a `priority` argument to the example in the notify README.", "should_trigger": false, "split": "train", "fixture": "notify"},
+    {"query": "Make normalize_email also strip a trailing dot from the domain.", "should_trigger": false, "split": "validation", "fixture": "accounts"},
+    {"query": "Checkout is down for everyone since the last deploy. Roll it back.", "should_trigger": false, "split": "train", "fixture": "pricing"},
+    {"query": "test_close_unknown_member passes on its own but fails when I run the whole file. no idea why", "should_trigger": true, "split": "holdout", "fixture": "accounts"},
+    {"query": "The SQLite store lets two users register with the same email if one has capitals. Why does that get through?", "should_trigger": true, "split": "holdout", "fixture": "accounts"},
+    {"query": "AsyncClient returns stations in a different order than the sync client. Which one is right, and why do they differ?", "should_trigger": true, "split": "holdout", "fixture": "clientpkg"},
+    {"query": "Bump the Gateway default timeout from 10 to 30 seconds.", "should_trigger": false, "split": "holdout", "fixture": "notify"},
+    {"query": "notify/service.py line 12 calls send() without the body; pass body=message there.", "should_trigger": false, "split": "holdout", "fixture": "notify"},
+    {"query": "Write a post-incident review of the EU pricing bug we fixed last week.", "should_trigger": false, "split": "holdout", "fixture": "pricing"}
   ]
 }
