@@ -28,9 +28,9 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 <!-- token-budget-table:start -->
 | Surface (`engineering-skills`) | Skills | Words | Approx tokens |
 | --- | --- | --- | --- |
-| Auto-triggered descriptions (2644 chars) | 5 | n/a | 661 |
+| Auto-triggered descriptions (2816 chars) | 5 | n/a | 704 |
 | User-invoked descriptions (0 chars) | 0 | n/a | 0 |
-| Promoted skill bodies (if all loaded) | 5 | 4890 | 7066 |
+| Promoted skill bodies (if all loaded) | 5 | 5016 | 7268 |
 <!-- token-budget-table:end -->
 
 <!-- eval-scoreboard:start -->
@@ -40,7 +40,7 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 | `engineering/debugging` | claude-haiku-5-5 93% vs 78% · claude-opus-5-5 100% vs 96% · claude-sonnet-5-5 100% vs 89% | pass | 31/31 | 2026-11-21 | [debugging.json](evals/results/engineering/debugging.json) |
 | `engineering/finishing-a-branch` | claude-haiku-5-5 100% vs 76% · claude-opus-5-5 100% vs 86% · claude-sonnet-5-5 100% vs 100% | pass | 42/42 | 2026-12-01 | [finishing-a-branch.json](evals/results/engineering/finishing-a-branch.json) |
 | `engineering/test-driven-development` | claude-haiku-5-5 100% vs 57% · claude-opus-5-5 100% vs 81% · claude-sonnet-5-5 100% vs 38% | pass | 36/36 | 2026-11-21 | [test-driven-development.json](evals/results/engineering/test-driven-development.json) |
-| `engineering/writing-skills` | claude-haiku-5-5 100% vs 75% · claude-opus-5-5 100% vs 92% · claude-sonnet-5-5 100% vs 100% | pass | claude-haiku-5-5 32/36 · claude-opus-5-5 36/36 · claude-sonnet-5-5 36/36 | 2026-11-21 | [writing-skills.json](evals/results/engineering/writing-skills.json) |
+| `engineering/writing-skills` | claude-haiku-5-5 100% vs 75% · claude-opus-5-5 100% vs 83% · claude-sonnet-5-5 100% vs 92% | pass | claude-haiku-5-5 26/28 · claude-opus-5-5 28/28 · claude-sonnet-5-5 28/28 | 2026-12-01 | [writing-skills.json](evals/results/engineering/writing-skills.json) |
 <!-- eval-scoreboard:end -->
 
 ## Skills we tested and left out

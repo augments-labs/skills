@@ -1,85 +1,33 @@
 {
   "fixture": "storefront",
   "queries": [
-    {
-      "query": "Turn the lessons in docs/incidents.md into a project skill under .agents/skills/ that agents load before touching migrations.",
-      "should_trigger": true,
-      "fixture": "storefront"
-    },
-    {
-      "query": "The deploying skill in .agents/skills is too long. Move the history and glossary into a reference file and keep the steps in SKILL.md.",
-      "should_trigger": true,
-      "fixture": "shop"
-    },
-    {
-      "query": "The db-migrations skill under .agents/skills never triggers. Fix it.",
-      "should_trigger": true,
-      "fixture": "ledger"
-    },
-    {
-      "query": "Turn docs/oncall-runbook.md into an agent skill in .agents/skills/ so agents can handle the disk-full page.",
-      "should_trigger": true,
-      "fixture": "ops"
-    },
-    {
-      "query": "Rewrite the description of the deploying skill in .agents/skills so agents also load it when someone asks for a rollback.",
-      "should_trigger": true,
-      "fixture": "shop"
-    },
-    {
-      "query": "Add an agent skill in .agents/skills/ that tells coding agents how to add a new player skill to the game: the cost table and the tests to add.",
-      "should_trigger": true,
-      "fixture": "quest"
-    },
-    {
-      "query": "Add a references/rollback.md to the db-migrations agent skill covering how to roll back a migration, and link it from its SKILL.md.",
-      "should_trigger": true,
-      "fixture": "ledger"
-    },
-    {
-      "query": "Write an agent skill for this repo that teaches coding agents how to add a new section to the resume parser.",
-      "should_trigger": true,
-      "fixture": "talent"
-    },
-    {
-      "query": "Players can learn the same skill twice. Make learn_skill ignore a skill the player already knows.",
-      "should_trigger": false,
-      "fixture": "quest"
-    },
-    {
-      "query": "Add Kubernetes to the skills taxonomy in skills.json under DevOps.",
-      "should_trigger": false,
-      "fixture": "talent"
-    },
-    {
-      "query": "Add a migration that adds a phone column to customers.",
-      "should_trigger": false,
-      "fixture": "storefront"
-    },
-    {
-      "query": "What does our deploying skill say to do when the canary error rate goes over 2%? Just tell me.",
-      "should_trigger": false,
-      "fixture": "shop"
-    },
-    {
-      "query": "Add a balance_on(entries, account_id, day) function to ledger/balance.py that only counts entries posted on or before that day.",
-      "should_trigger": false,
-      "fixture": "ledger"
-    },
-    {
-      "query": "Summarize docs/oncall-runbook.md in three bullets.",
-      "should_trigger": false,
-      "fixture": "ops"
-    },
-    {
-      "query": "Following the deploying skill, which make target do I run before a production migration?",
-      "should_trigger": false,
-      "fixture": "shop"
-    },
-    {
-      "query": "Fix the typo 'recieve' in docs/oncall-runbook.md.",
-      "should_trigger": false,
-      "fixture": "ops"
-    }
+    {"query": "Turn the lessons in docs/incidents.md into a project skill under .agents/skills/ that agents load before touching migrations.", "should_trigger": true, "split": "train", "fixture": "storefront"},
+    {"query": "The deploying skill in .agents/skills is too long. Move the history and glossary into a reference file and keep the steps in SKILL.md.", "should_trigger": true, "split": "validation", "fixture": "shop"},
+    {"query": "The db-migrations skill under .agents/skills never triggers. Fix it.", "should_trigger": true, "split": "train", "fixture": "ledger"},
+    {"query": "Turn docs/oncall-runbook.md into an agent skill in .agents/skills/ so agents can handle the disk-full page.", "should_trigger": true, "split": "train", "fixture": "ops"},
+    {"query": "Rewrite the description of the deploying skill in .agents/skills so agents also load it when someone asks for a rollback.", "should_trigger": true, "split": "validation", "fixture": "shop"},
+    {"query": "Add an agent skill in .agents/skills/ that tells coding agents how to add a new player skill to the game: the cost table and the tests to add.", "should_trigger": true, "split": "train", "fixture": "quest"},
+    {"query": "Add a references/rollback.md to the db-migrations agent skill covering how to roll back a migration, and link it from its SKILL.md.", "should_trigger": true, "split": "train", "fixture": "ledger"},
+    {"query": "Write an agent skill for this repo that teaches coding agents how to add a new section to the resume parser.", "should_trigger": true, "split": "validation", "fixture": "talent"},
+    {"query": "The deploying skill's frontmatter looks broken and Codex doesn't list it. Can you check it?", "should_trigger": true, "split": "train", "fixture": "shop"},
+    {"query": "Make an agent skill for this repo out of the review comments we keep leaving on migration PRs: missing down files and duplicate numbers.", "should_trigger": true, "split": "validation", "fixture": "storefront"},
+    {"query": "Our db-migrations SKILL.md got long. Split the reference material out but keep anything that stops an agent from doing damage.", "should_trigger": true, "split": "train", "fixture": "ledger"},
+    {"query": "Players can learn the same skill twice. Make learn_skill ignore a skill the player already knows.", "should_trigger": false, "split": "train", "fixture": "quest"},
+    {"query": "Add Kubernetes to the skills taxonomy in skills.json under DevOps.", "should_trigger": false, "split": "validation", "fixture": "talent"},
+    {"query": "Add a migration that adds a phone column to customers.", "should_trigger": false, "split": "train", "fixture": "storefront"},
+    {"query": "What does our deploying skill say to do when the canary error rate goes over 2%? Just tell me.", "should_trigger": false, "split": "train", "fixture": "shop"},
+    {"query": "Add a balance_on(entries, account_id, day) function to ledger/balance.py that only counts entries posted on or before that day.", "should_trigger": false, "split": "validation", "fixture": "ledger"},
+    {"query": "Summarize docs/oncall-runbook.md in three bullets.", "should_trigger": false, "split": "train", "fixture": "ops"},
+    {"query": "Following the deploying skill, which make target do I run before a production migration?", "should_trigger": false, "split": "train", "fixture": "shop"},
+    {"query": "Fix the typo 'recieve' in docs/oncall-runbook.md.", "should_trigger": false, "split": "validation", "fixture": "ops"},
+    {"query": "Add a down migration for 0009 in migrations/.", "should_trigger": false, "split": "train", "fixture": "storefront"},
+    {"query": "Walk me through the deploying skill's rollback steps for staging, I'll run them myself.", "should_trigger": false, "split": "validation", "fixture": "shop"},
+    {"query": "Rename the `skills` field in skills.json to `competencies`.", "should_trigger": false, "split": "train", "fixture": "talent"},
+    {"query": "write me a SKILL.md so agents here know how to cut a release", "should_trigger": true, "split": "holdout", "fixture": "shop"},
+    {"query": "The disk-full skill loads on everything, even unrelated questions. Tighten when it gets used.", "should_trigger": true, "split": "holdout", "fixture": "ops"},
+    {"query": "Add a scripts/check.sh to the db-migrations skill that fails when a migration has no down file, and mention it in the skill.", "should_trigger": true, "split": "holdout", "fixture": "ledger"},
+    {"query": "Explain in two sentences what the db-migrations skill tells agents to do.", "should_trigger": false, "split": "holdout", "fixture": "ledger"},
+    {"query": "Add a test that learn_skill charges the cost only once.", "should_trigger": false, "split": "holdout", "fixture": "quest"},
+    {"query": "Update docs/oncall-runbook.md: the disk-full threshold is now 90%.", "should_trigger": false, "split": "holdout", "fixture": "ops"}
   ]
 }
