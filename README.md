@@ -30,7 +30,7 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 | --- | --- | --- | --- |
 | Auto-triggered descriptions (2816 chars) | 5 | n/a | 704 |
 | User-invoked descriptions (0 chars) | 0 | n/a | 0 |
-| Promoted skill bodies (if all loaded) | 5 | 5016 | 7268 |
+| Promoted skill bodies (if all loaded) | 5 | 5144 | 7471 |
 <!-- token-budget-table:end -->
 
 <!-- eval-scoreboard:start -->
