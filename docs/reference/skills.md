@@ -1,6 +1,6 @@
 # Skill catalogue
 
-This page lists every promoted skill currently shipped in `engineering-skills` (`0.3.0`). Five are auto-triggered and one, `interview-me`, runs only when you invoke it by name. Each is evaluated against a no-skill baseline with hooks turned off. Exact tested model IDs are listed in each JSON record and the [`README.md`](../../README.md) scoreboard.
+This page lists every promoted skill currently shipped in `engineering-skills` (`0.4.0`). Five are auto-triggered and one, `interview-me`, runs only when you invoke it by name. Each is evaluated against a no-skill baseline with hooks turned off. Exact tested model IDs are listed in each JSON record and the [`README.md`](../../README.md) scoreboard.
 
 Drafts that did not beat the baseline are listed in [Skills we tested and left out](abandoned-skills.md).
 

@@ -6,12 +6,22 @@ All notable changes to `augments-labs/skills` are documented here. Entries follo
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
 - Added `interview-me`, a workflow you invoke by name before any code is
   written. Your agent interviews you one question at a time, each with a
   recommended answer you can accept with a yes, until the decisions, edge
   cases, and non-negotiables are settled. It reads the repository first so it
   does not ask what the code already answers, treats praise as no answer,
   and writes a spec only when you ask for one.
+- Rewrote `changing-a-live-schema`, `debugging`, `finishing-a-branch`,
+  `test-driven-development`, and `writing-skills` as numbered steps with a
+  When to use and a Gotchas section, so your agent finds each rule where it
+  acts. Their rules and descriptions are unchanged. `finishing-a-branch` now
+  ships a script that reads the live branch, remote, and worktree state in one
+  call, `test-driven-development` adds references for mocks and for comparing
+  output before and after a refactor, and `writing-skills` adds a reference
+  for project check scripts that pass when they should fail.
 
 ## [0.3.0] - 2026-11-27
 
