@@ -10,11 +10,12 @@ Start a fresh session in your agent and ask:
 Which engineering skills do you have available right now?
 ```
 
-You should see the five promoted skills in `engineering-skills`:
+You should see the six promoted skills in `engineering-skills`:
 
 - `changing-a-live-schema`
 - `debugging`
 - `finishing-a-branch`
+- `interview-me` (runs only when you invoke it by name)
 - `test-driven-development`
 - `writing-skills`
 
@@ -28,7 +29,7 @@ Try a trivial prompt in a repo:
 Fix the typo "recieve" in README.md.
 ```
 
-None of the five skills should load. The agent should just make the one-line edit and stop. Keeping small edits free of extra steps is a core goal of the pack.
+None of the skills should load. The agent should just make the one-line edit and stop. Keeping small edits free of extra steps is a core goal of the pack.
 
 ## 3. Try a real skill trigger
 
@@ -39,6 +40,7 @@ Ask for something that belongs to one of the skills, or invoke a skill by name:
 - For a schema change on a live database: `"Rename the fullname column on users to display_name and update the code to match."` (loads `changing-a-live-schema`)
 - For wrapping up work: `"I'm done with this branch and the tests are green. Finish it up."` (loads `finishing-a-branch`)
 - For a team skill: `"Turn docs/deploy-runbook.md into a project skill under .agents/skills/."` (loads `writing-skills`)
+- To settle a feature before any code: invoke `interview-me` by name with `"Interview me about adding CSV export to the reports page."`
 
 ## 4. Check the hooks (Claude Code, Codex CLI, Antigravity)
 

@@ -6,6 +6,13 @@ All notable changes to `augments-labs/skills` are documented here. Entries follo
 
 ## [Unreleased]
 
+- Added `interview-me`, a workflow you invoke by name before any code is
+  written. Your agent interviews you one question at a time, each with a
+  recommended answer you can accept with a yes, until the decisions, edge
+  cases, and non-negotiables are settled. It reads the repository first so it
+  does not ask what the code already answers, treats praise as no answer,
+  and writes a spec only when you ask for one.
+
 ## [0.3.0] - 2026-11-27
 
 - Added `finishing-a-branch`, which keeps work from being lost when your agent

@@ -29,8 +29,8 @@ Every promoted skill body under `skills/engineering/` is capped at 200 lines, 2,
 | Surface (`engineering-skills`) | Skills | Words | Approx tokens |
 | --- | --- | --- | --- |
 | Auto-triggered descriptions (2816 chars) | 5 | n/a | 704 |
-| User-invoked descriptions (0 chars) | 0 | n/a | 0 |
-| Promoted skill bodies (if all loaded) | 5 | 5230 | 7581 |
+| User-invoked descriptions (220 chars) | 1 | n/a | 55 |
+| Promoted skill bodies (if all loaded) | 6 | 5789 | 8369 |
 <!-- token-budget-table:end -->
 
 <!-- eval-scoreboard:start -->
@@ -49,7 +49,7 @@ A draft that does not beat the no-skill baseline is dropped, even when its advic
 
 ## Installation
 
-> **Pre-1.0 notice (`0.3.0`):** `engineering-skills` ships five evaluated skills (`changing-a-live-schema`, `debugging`, `finishing-a-branch`, `test-driven-development`, `writing-skills`) and two hooks (`guard-destructive-git`, `guard-protected-branch`).
+> **Pre-1.0 notice (`0.3.0`):** `engineering-skills` ships six evaluated skills (`changing-a-live-schema`, `debugging`, `finishing-a-branch`, `interview-me`, `test-driven-development`, `writing-skills`) and two hooks (`guard-destructive-git`, `guard-protected-branch`).
 
 ### Claude Code
 
