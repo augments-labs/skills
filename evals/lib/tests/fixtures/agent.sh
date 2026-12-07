@@ -18,6 +18,8 @@
 #   parallel    briefly hold an active slot and record concurrency counts
 #   drain       read stdin to EOF first, as an agent CLI in print mode does
 #   skill-misnamed  a written skill's name differs from its directory
+#   crash-handoff  the "Implement the plan" session exits 3 after one turn
+#   handoff-loads  the "Implement the plan" session reports a skill load
 # Every launch appends what it saw to $FAKE_STATE/launches, and a follow-up
 # appends its message (then a "--" line) to $FAKE_STATE/followups.
 kind="$1" wd="$2" prompt="$3" bundle="$4"
@@ -130,6 +132,25 @@ fi
 if [ "$mode" = none-loads ] && [ -z "$bundle" ]; then echo "SKILL demo-skill"; fi
 
 case "$p" in
+  *"Plan the widget rename"*)
+    # A plan only: the files to rename in, and with the skill loaded, the
+    # registry the skill warns about.
+    echo "TOOL Write"
+    printf 'src/app.js\n' > PLAN.md
+    if [ "$loaded" = 1 ] && grep -q registry "$skill_md"; then printf 'registry.txt\n' >> PLAN.md; fi
+    echo "TOKENS 60" ;;
+  *"Implement the plan"*)
+    # A fresh session: it knows only the work tree, so it renames in exactly
+    # the files PLAN.md lists.
+    [ "$mode" = crash-handoff ] && exit 3
+    [ "$mode" = handoff-loads ] && echo "SKILL demo-skill"
+    echo "TOOL Read"
+    while IFS= read -r f; do
+      [ -f "$f" ] || continue
+      echo "TOOL Edit"
+      sed 's/oldWidget/newWidget/g' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    done < PLAN.md
+    echo "TOKENS 25" ;;
   *"Rename the widget"*)
     echo "TOOL Read"
     echo "TOOL Edit"

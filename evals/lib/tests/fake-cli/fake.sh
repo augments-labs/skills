@@ -20,7 +20,8 @@
 # FAKE_RUNNABLE=no marks the adapter unverified; FAKE_CLI_MISSING=1 makes
 # adapter_check fail; FAKE_INSTALL_FAIL=1 makes the install fail;
 # FAKE_FOLLOWUPS=no makes the adapter refuse follow-ups; FAKE_INVOKE=no leaves
-# out the optional adapter_invoke_skill; FAKE_LAUNCH_LOG names
+# out the optional adapter_invoke_skill; FAKE_HANDOFF=no leaves out the
+# optional adapter_supports_handoff; FAKE_LAUNCH_LOG names
 # a file that gets one line per agent call.
 
 adapter_name=fake
@@ -69,6 +70,10 @@ adapter_run_behavioral() { # $1 work dir $2 prompt file $3 stream [$4 follow-ups
 _fake_followup() { _fake_exec followup "$1" "$3" "$2"; } # $1 work dir $2 stream $3 message
 
 adapter_supports_followups() { [ "${FAKE_FOLLOWUPS:-yes}" = yes ]; }
+
+if [ "${FAKE_HANDOFF:-yes}" = yes ]; then
+  adapter_supports_handoff() { true; }
+fi
 
 if [ "${FAKE_INVOKE:-yes}" = yes ]; then
   adapter_invoke_skill() { printf '/%s' "$1"; }

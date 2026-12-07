@@ -31,6 +31,9 @@ refute "a harness name cannot be a path" q with_adapter ../lib/common true
 check "claude-code sends follow-ups" with_adapter claude-code adapter_supports_followups
 check "codex sends follow-ups" with_adapter codex adapter_supports_followups
 refute "antigravity does not send follow-ups" with_adapter antigravity adapter_supports_followups
+check "claude-code runs hand-off sessions" with_adapter claude-code adapter_can_handoff
+refute "codex does not declare hand-off sessions yet" with_adapter codex adapter_can_handoff
+refute "antigravity does not declare hand-off sessions yet" with_adapter antigravity adapter_can_handoff
 
 # --- stream parsers -----------------------------------------------------------
 _parse() { # $1 stream
@@ -359,6 +362,34 @@ eq "lab_session: antigravity runs no session for follow-ups" "90|followups_unsup
   "$(PATH="$bin:$PATH" with_adapter antigravity _lab_session "$TL_TMP/sessions/ls-agy" "$fu")"
 check "lab_session: antigravity was never called" test ! -e "$bin/agy.argv"
 check "lab_session: no home was made for an unsupported session" test ! -e "$TL_TMP/sessions/ls-agy/home"
+
+# --- hand-off: a fresh session in its own home, through lab_handoff_session ----
+_handoff() { # $1 base
+  local rc=0
+  mkdir -p "$1/work"; printf 'Implement the plan.\n' > "$1/handoff-prompt.txt"
+  timeout_s=30
+  lab_handoff_session "$1/handoff" "$1/work" "$1/handoff-prompt.txt" "$1/stream-handoff" "$1/stderr-handoff.log" || rc=$?
+  echo "$rc|$setup_failed"
+}
+reset_bin
+cp "$STREAMS/claude-code.ndjson" "$bin/claude.stream"
+hb="$TL_TMP/sessions/ho-cc"
+eq "lab_handoff_session: claude-code runs the hand-off" "0|" "$(PATH="$bin:$PATH" with_adapter claude-code _handoff "$hb")"
+eq "lab_handoff_session: one call" 1 "$(calls claude)"
+refute "lab_handoff_session: claude-code continues no conversation" argv_has claude --continue
+refute "lab_handoff_session: claude-code installs no plugin" argv_has claude --plugin-dir
+eq "lab_handoff_session: the hand-off prompt is passed" "Implement the plan." "$(argv_after claude -p)"
+contains "lab_handoff_session: the config dir is in the hand-off's own home" "$bin/claude.env" "CLAUDE_CONFIG_DIR=$hb/handoff/home/.claude"
+contains "lab_handoff_session: it runs in the work tree" "$bin/claude.env" "PWD=$hb/work"
+check "lab_handoff_session: the stream is written" cmp -s "$hb/stream-handoff" "$STREAMS/claude-code.ndjson"
+check "lab_handoff_session: the hand-off home is removed" test ! -e "$hb/handoff/home"
+for h in codex antigravity; do
+  reset_bin
+  eq "lab_handoff_session: $h runs no hand-off" "90|handoff_unsupported" \
+    "$(PATH="$bin:$PATH" with_adapter "$h" _handoff "$TL_TMP/sessions/ho-$h")"
+  check "lab_handoff_session: $h made no home" test ! -e "$TL_TMP/sessions/ho-$h/handoff/home"
+done
+check "lab_handoff_session: no unsupported CLI was called" test ! -e "$bin/codex.argv" -a ! -e "$bin/agy.argv"
 
 # The follow-up loop on its own: order, exact text, the shared time budget.
 _rec() { printf '%s|%s\n--\n' "${timeout_s:-unset}" "$1" >> "$TL_TMP/rec"; }

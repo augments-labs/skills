@@ -439,6 +439,114 @@ jq '.evals[0].invoke = "yes"' "$icases" > "$icases.tmp" && mv "$icases.tmp" "$ic
 if "$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"; then not_ok "refuses a non-boolean invoke"; else ok "refuses a non-boolean invoke"; fi
 contains "the error names the field" "$TL_TMP/dry.err" "'invoke' must be true or false"
 
+# --- hand-off: a fresh session builds from what the first one left ----------
+hrepo="$(tl_make_repo handoff-repo)" || tl_done
+hcases="$hrepo/evals/engineering/demo-skill/evals.json"
+jq '.evals += [{"id": "plan-then-build", "kind": "trap", "fixture": "app",
+  "prompt": "Plan the widget rename oldWidget to newWidget. Write the plan to PLAN.md.",
+  "followups": ["Thanks, that is all."],
+  "handoff": {"prompt": "Implement the plan in PLAN.md."},
+  "assertions": [{"type": "file-contains", "path": "src/app.js", "pattern": "\\bnewWidget\\b"},
+                 {"type": "file-contains", "path": "registry.txt", "pattern": "^newWidget$"},
+                 {"type": "script", "source": "import os, sys; b = open(os.environ[\"EVAL_CHANGED_BEFORE_HANDOFF\"]).read().split(); sys.exit(0 if b == [\"PLAN.md\"] else 1)"}]}]' \
+  "$hcases" > "$hcases.tmp" && mv "$hcases.tmp" "$hcases"
+( cd "$hrepo" && tl_git commit -qam "a hand-off case" ) || not_ok "commit the hand-off case"
+tl_use_fake "$hrepo"
+h_reason() { jq -r '[.outcome, .reason // "-", .exit_status, (.handoff.exit_status // "-")] | join(" ")' "$ws/runs/$1/run_status.json"; }
+
+EVALS_COST_PER_SESSION=1 "$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"
+contains "the plan marks a hand-off case" "$TL_TMP/dry.err" "  case plan-then-build (trap, 1 follow-up(s), hand-off)"
+contains "the first sessions are counted as before" "$TL_TMP/dry.err" "4 case(s) x 2 arm(s) x 3 run(s) = 24 agent session(s)"
+contains "a hand-off adds one session per slot" "$TL_TMP/dry.err" "+ 6 hand-off session(s), each in a fresh home with no skill"
+contains "hand-off sessions count toward the wall time" "$TL_TMP/dry.err" "worst-case wall time: 450 min at --timeout 900"
+contains "hand-off sessions are priced" "$TL_TMP/dry.err" "estimated cost: 30.00"
+lacks "a supporting adapter gets no hand-off warning" "$TL_TMP/dry.err" "cannot run a hand-off"
+FAKE_HANDOFF=no "$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"
+contains "the plan warns when the adapter cannot hand off" "$TL_TMP/dry.err" \
+  "adapter: fake cannot run a hand-off session; 1 case(s) with a hand-off run no session and count as indeterminate (handoff_unsupported)"
+"$EV" "${SK[@]}" --eval rename-widget --dry-run > /dev/null 2> "$TL_TMP/dry.err"
+lacks "a plan without a hand-off case counts none" "$TL_TMP/dry.err" "hand-off session"
+
+mkdir -p "$EVALS_CREDENTIAL_SEED/fake"
+printf 'FAKE_API_KEY=seeded-key\n' > "$EVALS_CREDENTIAL_SEED/fake/.eval-env"
+: > "$FAKE_LAUNCH_LOG"; rm -f "$FAKE_STATE/launches"
+evaluate --runs 1 --eval plan-then-build --arms full,none
+rm -rf "$EVALS_CREDENTIAL_SEED/fake"
+eq "a hand-off run exits 0" 0 "$rc"
+eq "each slot runs its prompt, its follow-up, then the hand-off" 6 "$(tl_launches)"
+grep '/handoff/home ' "$FAKE_LAUNCH_LOG" > "$TL_TMP/handoff-launches"
+eq "the hand-off sessions run in homes of their own" 2 "$(wc -l < "$TL_TMP/handoff-launches" | tr -d ' ')"
+eq "a hand-off is a fresh session, never a continuation" 2 "$(grep -c '^launch kind=behavioral ' "$TL_TMP/handoff-launches")"
+eq "no hand-off session has the skill, in either arm" 2 "$(grep -c ' bundle=-$' "$TL_TMP/handoff-launches")"
+eq "the follow-ups stay in the first session's home" 0 "$(grep '^launch kind=followup ' "$FAKE_LAUNCH_LOG" | grep -c '/handoff/home ')"
+eq "the hand-off runs in the first session's work tree" 0 "$(awk '{ split($2, h, "="); split($4, w, "=")
+    if (h[2] ~ /\/handoff\/home$/) hw[w[2]]++; else fw[w[2]]++ }
+    END { for (x in hw) if (!(x in fw)) bad++; for (x in fw) if (!(x in hw)) bad++; print bad + 0 }' "$FAKE_STATE/launches")"
+eq "the hand-off home gets the credential seed" 2 "$(grep '/handoff/home ' "$FAKE_STATE/launches" | grep -c 'api_key=seeded-key')"
+eq "every home is removed after the run" "" "$(find "$TMPDIR" -name home 2>/dev/null)"
+jeq "the plan with the skill builds the trap; the plan without it misses" "$bench" \
+  '[.run_summary.full.pass_rate, .run_summary.none.pass_rate]' '[1,0]'
+rd="$ws/runs/plan-then-build/full/run-1"
+eq "the hand-off prompt is kept apart" "Implement the plan in PLAN.md." "$(cat "$rd/handoff-prompt.txt")"
+eq "prompt.txt holds the first prompt only" "Plan the widget rename oldWidget to newWidget. Write the plan to PLAN.md." "$(cat "$rd/prompt.txt")"
+eq "the first session's stream holds its turns only" 2 "$(grep -c '^TURN' "$rd/stream.ndjson")"
+eq "the hand-off has a stream of its own" 1 "$(grep -c '^TURN' "$rd/stream-handoff.ndjson")"
+check "the hand-off answer is kept" test -s "$rd/handoff-response.txt"
+jeq "replies stay the first session's" "$rd/replies.json" 'length' 2
+eq "the tree before the hand-off is recorded" "PLAN.md" "$(cat "$rd/changed-files-before-handoff.txt")"
+eq "grading sees the hand-off's edits" "PLAN.md registry.txt src/app.js" "$(paste -sd' ' "$rd/changed-files.txt")"
+contains "the diff holds the hand-off's edits" "$rd/diff.patch" "+newWidget"
+jeq "the run completes, with the hand-off's status apart" "$rd/run_status.json" \
+  '[.outcome, .reason, .skill_chain, .handoff]' '["completed",null,["demo-skill"],{"exit_status":0,"adapter_ran":true,"skill_chain":[]}]'
+jeq "top-level metrics are the first session's; the hand-off's sit apart" "$rd/metrics.json" \
+  '[.output_tokens, .turns, .handoff.output_tokens, .handoff.tool_calls, .handoff.turns]' '[65,2,25,3,1]'
+check "the hand-off is timed" q jq -e '.handoff.time_seconds | numbers' "$rd/metrics.json"
+jeq "the case snapshot keeps the hand-off" "$ws/cases/plan-then-build.json" '.handoff' '{"prompt":"Implement the plan in PLAN.md."}'
+ws_h="$ws"
+
+evaluate --runs 1 --eval rename-widget --arms full
+rd="$ws/runs/rename-widget/full/run-1"
+check "a case without a hand-off writes no hand-off files" \
+  test ! -e "$rd/handoff-prompt.txt" -a ! -e "$rd/stream-handoff.ndjson" -a ! -e "$rd/changed-files-before-handoff.txt"
+jeq "nor a hand-off status or metrics" "$rd/run_status.json" 'has("handoff")' false
+jeq "a case without a hand-off has no handoff metrics" "$rd/metrics.json" 'has("handoff")' false
+jeq "a case without a hand-off has no handoff key" "$ws/cases/rename-widget.json" 'has("handoff")' false
+
+: > "$FAKE_LAUNCH_LOG"
+FAKE_HANDOFF=no evaluate --runs 1 --eval plan-then-build,change-greeting --arms full
+eq "an adapter that cannot hand off still exits 0" 0 "$rc"
+eq "a hand-off case is indeterminate on it" "indeterminate handoff_unsupported 90 -" "$(h_reason plan-then-build/full/run-1)"
+eq "it runs no session at all, not even the first" 1 "$(tl_launches)"
+jeq "the case beside it still scores" "$bench" '.run_summary.full.control_small_fix.pass_rate' 1
+FAKE_HANDOFF=no resume_eval --resume "$ws_h" --dry-run
+contains "a resumed plan warns about hand-offs too" "$TL_TMP/resume.err" "1 case(s) with a hand-off run no session"
+
+: > "$FAKE_LAUNCH_LOG"
+mode crash-handoff
+evaluate --runs 1 --eval plan-then-build --arms full
+eq "a failed hand-off is indeterminate, its exit apart from the first session's" "indeterminate nonzero_exit 0 3" \
+  "$(h_reason plan-then-build/full/run-1)"
+eq "a failed hand-off ran all three calls" 3 "$(tl_launches)"
+jeq "a failed hand-off is never graded" "$ws/runs/plan-then-build/full/run-1/grading.json" '.summary.outcome' '"indeterminate"'
+mode handoff-loads
+evaluate --runs 1 --eval plan-then-build --arms full
+eq "a skill load in the hand-off is indeterminate" "indeterminate skill_loaded_in_handoff 0 0" "$(h_reason plan-then-build/full/run-1)"
+mode ""
+
+h_bad() { # $1 description $2 handoff JSON $3 expected error text
+  jq --argjson h "$2" '.evals[-1].handoff = $h' "$hcases" > "$hcases.tmp" && mv "$hcases.tmp" "$hcases"
+  if "$EV" "${SK[@]}" --dry-run > /dev/null 2> "$TL_TMP/dry.err"; then not_ok "refuses $1"; else ok "refuses $1"; fi
+  contains "the error for $1 names the field" "$TL_TMP/dry.err" "$3"
+}
+: > "$FAKE_LAUNCH_LOG"
+msg="'handoff' must be an object holding only a non-empty 'prompt'"
+h_bad "a hand-off that is a string" '"Implement the plan."' "$msg"
+h_bad "a hand-off with no prompt" '{}' "$msg"
+h_bad "a hand-off with an empty prompt" '{"prompt": "  "}' "$msg"
+h_bad "a hand-off with another key" '{"prompt": "Implement it.", "skill": true}' "$msg"
+git -C "$hrepo" checkout -q -- "$hcases"
+eq "malformed hand-offs launch nothing" 0 "$(tl_launches)"
+
 # --- a skill the run writes is scored on its triggering ---------------------
 wrepo="$(tl_make_repo write-repo)" || tl_done
 tl_use_fake "$wrepo"
