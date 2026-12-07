@@ -244,3 +244,21 @@ lab_session() { # $1 base dir $2 bundle $3 kind (behavioral|activation) $4 work 
   fi
   return "$rc"
 }
+
+# True when the loaded adapter declares the optional adapter_supports_handoff
+# and it agrees.
+adapter_can_handoff() { declare -F adapter_supports_handoff >/dev/null && adapter_supports_handoff; }
+
+# Runs a case's hand-off session: a fresh agent in the same work tree, after
+# the first session ended. It gets its own throwaway home under BASE (seeded
+# with credentials only), no bundle in any arm, no follow-ups, and nothing
+# that continues the earlier conversation, so all it inherits is the work
+# tree. An adapter that does not declare hand-off support runs nothing
+# (setup_failed=handoff_unsupported). Returns the session's exit status.
+lab_handoff_session() { # $1 base dir (not the first session's) $2 work dir $3 prompt file $4 stream $5 stderr log
+  if ! adapter_can_handoff; then
+    setup_failed=handoff_unsupported
+    return 90
+  fi
+  lab_session "$1" "" behavioral "$2" "$3" "$4" "$5"
+}

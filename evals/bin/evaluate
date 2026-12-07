@@ -12,6 +12,11 @@
 # shows whether the skill still works, and stays quiet on the controls, when
 # the whole pack competes for the same session.
 #
+# A case with a "handoff" runs a second, fresh session after the first one
+# (and its follow-ups): a new home with no skill in any arm and no memory of
+# the first conversation, given only the work tree and the hand-off prompt.
+# The case is graded on the tree that session leaves.
+#
 # A case with a skill-triggering assertion asks the agent to write a skill:
 # after its session, evals/bin/triggering scores the skill the run wrote on
 # the assertion's queries, saved in <run>/triggering-<i>/ for grading.
@@ -91,7 +96,7 @@ slot_resume_state() { # $1 run dir; prints keep, refusal, or missing
 
 repo="$(repo_root)"
 case_ids=()
-followup_cases=0 invoke_cases=0
+followup_cases=0 invoke_cases=0 handoff_cases=0 handoff_ids=" "
 if [ "$resume_set" -eq 1 ]; then
   [ -n "$resume" ] || die "--resume needs a workspace directory"
   [ "$plan_flag_set" -eq 0 ] || die "--resume takes settings from the workspace plan; do not combine with --pack/--skill/--harness/--arms/--base/--runs/--eval/--model/--out"
@@ -140,6 +145,9 @@ if [ "$resume_set" -eq 1 ]; then
     case_ids+=("$id")
     jq -e 'has("followups")' "$ws/cases/$id.json" >/dev/null 2>&1 && followup_cases=$((followup_cases + 1))
     jq -e '.invoke == true' "$ws/cases/$id.json" >/dev/null 2>&1 && invoke_cases=$((invoke_cases + 1))
+    if jq -e 'has("handoff")' "$ws/cases/$id.json" >/dev/null 2>&1; then
+      handoff_cases=$((handoff_cases + 1)); handoff_ids="$handoff_ids$id "
+    fi
   done < <(jq -r '.cases[].id' "$ws/plan.json")
 else
   [ -n "$pack" ] && [ -n "$skill" ] || { usage >&2; die "--pack and --skill are required"; }
@@ -206,6 +214,9 @@ else
   done < <(jq -r '.[].id' <<< "$cases_json")
   followup_cases="$(jq '[.[] | select(has("followups"))] | length' <<< "$cases_json")"
   invoke_cases="$(jq '[.[] | select(.invoke == true)] | length' <<< "$cases_json")"
+  while IFS= read -r id; do
+    handoff_cases=$((handoff_cases + 1)); handoff_ids="$handoff_ids$id "
+  done < <(jq -r '.[] | select(has("handoff")) | .id' <<< "$cases_json")
 fi
 
 # Interleave cases across parallel slots (run -> arm -> case) so heavy cases
@@ -242,6 +253,11 @@ if [ "$resume_set" -eq 1 ]; then
 else
   trig_plan="$(evalkit trigger-plan "$case_dir" - <<< "$cases_json")"
 fi
+# A hand-off case runs a second session in each of its slots.
+handoff_sessions=0
+for item in "${work_items[@]+"${work_items[@]}"}"; do
+  case "$handoff_ids" in *" ${item%%|*} "*) handoff_sessions=$((handoff_sessions + 1)) ;; esac
+done
 trig_sessions="$(printf '%s\n' "${work_items[@]+"${work_items[@]}"}" | cut -d'|' -f1 | jq -R . \
   | jq -s --argjson p "$trig_plan" 'map(. as $id | [$p[] | select(.case == $id) | .sessions] | add // 0) | add // 0')"
 if [ "$resume_set" -eq 1 ]; then
@@ -251,7 +267,7 @@ if [ "$resume_set" -eq 1 ]; then
 else
   log "plan: $pack/$skill on $harness, mode=$mode, arms=${arms_csv}, runs=$runs, hooks OFF in every arm"
   [ "$runnable" = yes ] || log "  adapter: runnable=no ($runnable_reason)"
-  jq -r '.[] | "  case \(.id) (\(.kind)\(if .invoke then ", invoked" else "" end)\(if has("followups") then ", \(.followups | length) follow-up(s)" else "" end))"' <<< "$cases_json" >&2
+  jq -r '.[] | "  case \(.id) (\(.kind)\(if .invoke then ", invoked" else "" end)\(if has("followups") then ", \(.followups | length) follow-up(s)" else "" end)\(if has("handoff") then ", hand-off" else "" end))"' <<< "$cases_json" >&2
   log "  $n_cases case(s) x ${#arms[@]} arm(s) x $runs run(s) = $sessions agent session(s), $jobs at a time"
 fi
 if [ "$followup_cases" -gt 0 ] && ! adapter_supports_followups; then
@@ -260,12 +276,17 @@ fi
 if [ "$invoke_cases" -gt 0 ] && ! declare -F adapter_invoke_skill >/dev/null; then
   log "  adapter: $harness cannot invoke a skill by name; $invoke_cases invoked case(s) run no session outside none and count as indeterminate (invoke_unsupported)"
 fi
+if [ "$handoff_cases" -gt 0 ] && ! adapter_can_handoff; then
+  log "  adapter: $harness cannot run a hand-off session; $handoff_cases case(s) with a hand-off run no session and count as indeterminate (handoff_unsupported)"
+elif [ "$handoff_sessions" -gt 0 ]; then
+  log "  + $handoff_sessions hand-off session(s), each in a fresh home with no skill"
+fi
 if [ "$trig_sessions" -gt 0 ]; then
   log "  + up to $trig_sessions triggering session(s) scoring the skills the runs write"
 fi
-log "  worst-case wall time: $(( (to_run + jobs - 1) / jobs * timeout_s / 60 )) min at --timeout $timeout_s"
+log "  worst-case wall time: $(( (to_run + handoff_sessions + jobs - 1) / jobs * timeout_s / 60 )) min at --timeout $timeout_s"
 if [ -n "${EVALS_COST_PER_SESSION:-}" ]; then
-  log "  estimated cost: $(awk -v n="$((to_run + trig_sessions))" -v c="$EVALS_COST_PER_SESSION" 'BEGIN { printf "%.2f", n * c }')"
+  log "  estimated cost: $(awk -v n="$((to_run + handoff_sessions + trig_sessions))" -v c="$EVALS_COST_PER_SESSION" 'BEGIN { printf "%.2f", n * c }')"
 fi
 if [ "$dry_run" -eq 1 ]; then
   log "dry run: nothing was called"
@@ -377,9 +398,22 @@ score_written_skills() { # $1 case file $2 run dir $3 work tree
   [ "$refused" -eq 0 ] || echo refusal
 }
 
+# One session's metrics: output tokens, tool calls, turns, seconds, model.
+session_metrics() { # $1 stream $2 start $3 end ("" when it never started)
+  jq -n --arg tokens "$(adapter_output_tokens "$1" 2>/dev/null || true)" \
+    --arg tools "$(adapter_tool_calls "$1" 2>/dev/null || true)" \
+    --arg turns "$(adapter_turns "$1" 2>/dev/null || true)" \
+    --arg model "$(adapter_session_model "$1" 2>/dev/null || true)" \
+    --arg secs "$( [ -n "$2" ] && awk -v a="$2" -v b="$3" 'BEGIN { printf "%.1f", b - a }')" \
+    'def num: if test("^[0-9]+(\\.[0-9]+)?$") then tonumber else null end;
+     {output_tokens: ($tokens | num), tool_calls: ($tools | num), turns: ($turns | num),
+      time_seconds: ($secs | num), model: (if $model == "" then null else $model end)}'
+}
+
 run_one() { # $1 case file $2 arm $3 run number
-  local cf="$1" arm="$2" k="$3" id kind fixture rd base wd stream err rc=0 start end ran=0
+  local cf="$1" arm="$2" k="$3" id kind fixture rd base wd stream err rc=0 start="" end="" ran=0
   local chain reason="" outcome=completed bundle="" followups="" setup invoke
+  local handoff="" hstream hrc=0 hran=0 hchain="" hstart="" hend=""
   id="$(jq -r .id "$cf")"; kind="$(jq -r .kind "$cf")"; fixture="$(jq -r '.fixture // ""' "$cf")"
   setup="$(jq -r '.setup // ""' "$cf")"
   rd="$ws/runs/$id/$arm/run-$k"; base="$run_base/$id/$arm/run-$k"; wd="$base/work"
@@ -404,6 +438,12 @@ run_one() { # $1 case file $2 arm $3 run number
     jq '.followups' "$cf" > "$followups"
   fi
   if [ "$arm" != none ]; then bundle="$ws/bundles/$arm"; fi
+  hstream="$rd/stream-handoff.ndjson"
+  if jq -e 'has("handoff")' "$cf" >/dev/null 2>&1; then
+    handoff=1
+    jq -r '.handoff.prompt' "$cf" > "$rd/handoff-prompt.txt"
+    [ -n "$reason" ] || adapter_can_handoff || reason=handoff_unsupported
+  fi
   log "run: $id [$kind] arm=$arm run=$k"
 
   if [ -n "$reason" ]; then
@@ -422,6 +462,23 @@ run_one() { # $1 case file $2 arm $3 run number
   adapter_ran "$stream" 2>/dev/null && ran=1
   chain="$(adapter_chain "$stream" 2>/dev/null || true)"
   [ -n "$reason" ] || reason="$(indeterminate_reason "$rc" "$stream" "$err" "$ran" "$chain" "$arm")"
+  # The hand-off session starts only after a scorable first session, from the
+  # tree it left (recorded for verifiers), in a home of its own.
+  if [ -n "$handoff" ] && [ -z "$reason" ]; then
+    if ! lab_changed_files "$wd" seed > "$rd/changed-files-before-handoff.txt" 2>/dev/null; then
+      reason=changed_files_unavailable
+    else
+      : > "$hstream"; : > "$rd/stderr-handoff.log"
+      hstart="$(now_s)"
+      lab_handoff_session "$base/handoff" "$wd" "$rd/handoff-prompt.txt" "$hstream" "$rd/stderr-handoff.log" || hrc=$?
+      hend="$(now_s)"
+      adapter_ran "$hstream" 2>/dev/null && hran=1
+      hchain="$(adapter_chain "$hstream" 2>/dev/null || true)"
+      reason="$setup_failed"
+      [ -n "$reason" ] || reason="$(indeterminate_reason "$hrc" "$hstream" "$rd/stderr-handoff.log" "$hran" "$hchain" none)"
+      [ "$reason" != skill_loaded_in_none ] || reason=skill_loaded_in_handoff
+    fi
+  fi
   if [ -z "$reason" ] && ! lab_changed_files "$wd" seed > "$rd/changed-files.txt" 2>/dev/null; then
     reason=changed_files_unavailable
   fi
@@ -429,20 +486,26 @@ run_one() { # $1 case file $2 arm $3 run number
   [ -n "$reason" ] && outcome=indeterminate
   lab_extract_stream_text "$stream" "$harness" > "$rd/response.txt" 2>/dev/null || true
   lab_extract_replies "$stream" "$harness" > "$rd/replies.json" 2>/dev/null || printf '[]\n' > "$rd/replies.json"
+  if [ -n "$hstart" ]; then
+    lab_extract_stream_text "$hstream" "$harness" > "$rd/handoff-response.txt" 2>/dev/null || true
+  fi
 
   jq -n --arg outcome "$outcome" --arg reason "$reason" --argjson rc "$rc" --argjson ran "$ran" \
     --arg chain "$chain" --arg wd "$wd" --arg arm "$arm" \
-    '{outcome: $outcome, reason: (if $reason == "" then null else $reason end), exit_status: $rc,
-      adapter_ran: ($ran == 1), skill_chain: ($chain | split("\n") | map(select(. != ""))),
-      arm: $arm, workdir: $wd, hooks_enabled: false}' > "$rd/run_status.json"
-  jq -n --arg tokens "$(adapter_output_tokens "$stream" 2>/dev/null || true)" \
-    --arg tools "$(adapter_tool_calls "$stream" 2>/dev/null || true)" \
-    --arg turns "$(adapter_turns "$stream" 2>/dev/null || true)" \
-    --arg model "$(adapter_session_model "$stream" 2>/dev/null || true)" \
-    --arg secs "$( [ -n "${start:-}" ] && awk -v a="$start" -v b="$end" 'BEGIN { printf "%.1f", b - a }')" \
-    'def num: if test("^[0-9]+(\\.[0-9]+)?$") then tonumber else null end;
-     {output_tokens: ($tokens | num), tool_calls: ($tools | num), turns: ($turns | num),
-      time_seconds: ($secs | num), model: (if $model == "" then null else $model end)}' > "$rd/metrics.json"
+    --arg hs "${hstart:+1}" --argjson hrc "$hrc" --argjson hran "$hran" --arg hchain "$hchain" \
+    'def chain: split("\n") | map(select(. != ""));
+     {outcome: $outcome, reason: (if $reason == "" then null else $reason end), exit_status: $rc,
+      adapter_ran: ($ran == 1), skill_chain: ($chain | chain),
+      arm: $arm, workdir: $wd, hooks_enabled: false}
+     + (if $hs == "" then {} else
+          {handoff: {exit_status: $hrc, adapter_ran: ($hran == 1), skill_chain: ($hchain | chain)}} end)' \
+    > "$rd/run_status.json"
+  # Top-level metrics are the first session's; a hand-off session's sit apart.
+  session_metrics "$stream" "$start" "$end" > "$rd/metrics.json"
+  if [ -n "$hstart" ]; then
+    jq --argjson h "$(session_metrics "$hstream" "$hstart" "$hend")" '.handoff = $h' "$rd/metrics.json" \
+      > "$rd/metrics.json.tmp" && mv "$rd/metrics.json.tmp" "$rd/metrics.json"
+  fi
 
   local graded
   graded="$("$here/grade" "$rd" "$cf" "$case_dir")" || graded="grading failed (run counted as indeterminate)"

@@ -59,6 +59,11 @@ _cc_followup() { # $1 work dir $2 stream $3 message
 
 adapter_supports_followups() { true; }
 
+# A hand-off session is a plain behavioral run in a fresh home with no bundle:
+# a new config dir holds no conversation, and without --continue nothing is
+# resumed, so the session sees only the work tree and its prompt.
+adapter_supports_handoff() { true; }
+
 # A skill called by name, as a user types it (works for user-invoked skills).
 adapter_invoke_skill() { printf '/%s' "$1"; }
 
